@@ -252,6 +252,31 @@ ul.legend .lg{margin:0}
 .cell.hint-area .mark{background:color-mix(in srgb,var(--gold) 26%,transparent);border-radius:14%}
 .shape-tag{margin:0;font:600 12px var(--display);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .foot.meta a{color:inherit}
+.lesson-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:8px 12px;background:var(--panel);border:1px solid var(--rule);border-radius:14px}
+.lesson-bar .lesson-count{margin:0;display:flex;flex-direction:column;line-height:1.25}
+.lesson-bar .lesson-count b{font:700 16px var(--display);color:var(--ink)}
+.lesson-bar .lesson-count span{font:500 13px var(--body);color:var(--muted)}
+.lesson-bar .btn{margin:0;flex:none}
+.lesson-menu{margin:0 0 14px}
+.menu-head{margin:0 0 8px;color:var(--muted);font:600 13px var(--display)}
+.ch-block{background:var(--panel);border:1px solid var(--rule);border-radius:14px;margin:0 0 8px;overflow:hidden}
+.ch-block summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;cursor:pointer;font:700 17px var(--display);list-style:none}
+.ch-block summary::-webkit-details-marker{display:none}
+.ch-block summary::after{content:"▸";color:var(--muted);margin-left:6px;transition:transform .2s}
+.ch-block[open] summary::after{transform:rotate(90deg)}
+.ch-name{flex:1}
+.ch-prog{font:600 13px var(--display);color:var(--muted);background:var(--bg);border-radius:999px;padding:2px 9px}
+.ch-prog.full{background:#2E8B57;color:#fff}
+.ch-rows{border-top:1px solid var(--rule);padding:4px 6px 6px}
+.lesson-row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;border-radius:10px;padding:6px 8px;text-align:left;cursor:pointer;font:500 15px var(--body)}
+.lesson-row:hover{background:var(--bg)}
+.lesson-row .num{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--rule);font:700 13px var(--display)}
+.lesson-row.intro .num{background:transparent;border:1px dashed var(--rule)}
+.lesson-row.done .num{background:#2E8B57;color:#fff;border:0}
+.lesson-row[aria-current=true]{background:color-mix(in srgb,var(--me) 14%,transparent);box-shadow:inset 0 0 0 2px var(--me)}
+.lr-title{flex:1}
+.lr-tag{flex:none;font:600 12px var(--display);color:var(--muted)}
+#lesson-app.menu-open{display:none}
 .foot{color:var(--muted);font-size:13px;margin-top:30px;max-width:70ch}
 </style>
 </head>
@@ -281,7 +306,8 @@ ul.legend .lg{margin:0}
   </section>
 
   <section class="panel" id="patterns" hidden>
-    <p class="lesson-count" id="lesson-count"></p><nav class="lesson-nav" id="lesson-nav" aria-label="Lessons"></nav>
+    <div class="lesson-bar"><p class="lesson-count" id="lesson-count"></p><button class="btn small ghost" id="lesson-menu-btn" aria-expanded="false" aria-controls="lesson-nav">All lessons</button></div>
+    <nav class="lesson-menu" id="lesson-nav" aria-label="Lessons" hidden></nav>
     <div class="lesson-head"><p class="kind" id="lesson-kind"></p><h2 id="lesson-title"></h2><p class="intro" id="lesson-intro"></p></div>
     <div class="app" id="lesson-app"></div>
     <p class="lesson-foot"><button class="btn" id="lesson-next">Next lesson</button><button class="btn ghost" id="lesson-shape" hidden></button></p>
@@ -1622,18 +1648,32 @@ function showTab(name){
 document.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>showTab(t.dataset.tab));
 // lessons
 const lessonNav=document.getElementById('lesson-nav');
+document.getElementById('lesson-menu-btn').onclick=()=>setLessonMenu(lessonNav.hidden);
 const LS_KEY='boop-lessons-v1';let LDONE=(()=>{try{return JSON.parse(localStorage.getItem(LS_KEY))||[];}catch(e){return [];}})();
 function markLesson(i){if(!LDONE.includes(LESSONS[i].title)){LDONE.push(LESSONS[i].title);try{localStorage.setItem(LS_KEY,JSON.stringify(LDONE));}catch(e){}}renderLessonNav(curLesson);}
 let curLesson=0;
-function renderLessonNav(cur){let html='',ch='';
-  LESSONS.forEach((L,i)=>{if(L.ch!==ch){ch=L.ch;html+=`<span class="ch-label">${ch}</span>`;}
-    const done=LDONE.includes(L.title);
-    const num=LESSONS.slice(0,i+1).filter(x=>x.mode!=='intro').length;
-    html+=`<button class="lesson-pill${done?' done':''}${L.mode==='intro'?' intro':''}" data-l="${i}" aria-current="${i===cur}"><span class="num">${done?'✓':L.mode==='intro'?'i':num}</span>${L.title}</button>`;});
+function renderLessonNav(cur){
+  const P=LESSONS.filter(L=>L.mode!=='intro');const solved=LDONE.filter(t=>P.some(L=>L.title===t)).length;
+  const L0=LESSONS[cur]||LESSONS[0];
+  document.getElementById('lesson-count').innerHTML=`<b>${L0.ch}</b><span>${solved} of ${P.length} lessons solved</span>`;
+  const chs=[...new Set(LESSONS.map(L=>L.ch))];let html='';
+  for(const ch of chs){
+    const items=LESSONS.map((L,i)=>({L,i})).filter(x=>x.L.ch===ch);
+    const puzzles=items.filter(x=>x.L.mode!=='intro'),done=puzzles.filter(x=>LDONE.includes(x.L.title)).length;
+    const hasCur=items.some(x=>x.i===cur);
+    html+=`<details class="ch-block"${hasCur?' open':''}><summary><span class="ch-name">${ch}</span><span class="ch-prog${puzzles.length&&done===puzzles.length?' full':''}">${puzzles.length?`${done}/${puzzles.length}`:'Notes'}</span></summary><div class="ch-rows">`;
+    for(const {L,i} of items){
+      const isDone=LDONE.includes(L.title),num=LESSONS.slice(0,i+1).filter(x=>x.mode!=='intro').length;
+      const first=LESSONS.findIndex(x=>x.ch===L.ch)===i;
+      const tag=L.mode==='intro'?(first?'Intro':'Note'):L.mode==='defend'?'Defend':L.n===1?'1 move':`${L.n} moves`;
+      html+=`<button class="lesson-row${isDone?' done':''}${L.mode==='intro'?' intro':''}" data-l="${i}" aria-current="${i===cur}"><span class="num">${isDone?'✓':L.mode==='intro'?'i':num}</span><span class="lr-title">${L.title}</span><span class="lr-tag">${tag}</span></button>`;}
+    html+='</div></details>';}
   lessonNav.innerHTML=html;
-  lessonNav.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>openLesson(+b.dataset.l));
-  const c=lessonNav.querySelector('[aria-current=true]');if(c){const l=c.offsetLeft-lessonNav.offsetLeft;if(l<lessonNav.scrollLeft||l+c.offsetWidth>lessonNav.scrollLeft+lessonNav.clientWidth)lessonNav.scrollLeft=l-24;}
-  const P=LESSONS.filter(L=>L.mode!=='intro');const n=LDONE.filter(t=>P.some(L=>L.title===t)).length;document.getElementById('lesson-count').textContent=`${n} of ${P.length} lessons solved`;}
+  lessonNav.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{openLesson(+b.dataset.l);setLessonMenu(false);window.scrollTo(0,0);});
+}
+function setLessonMenu(open){lessonNav.hidden=!open;const b=document.getElementById('lesson-menu-btn');b.setAttribute('aria-expanded',open);b.textContent=open?'Close':'All lessons';
+  document.querySelector('#patterns .lesson-head').hidden=open;document.getElementById('lesson-app').classList.toggle('menu-open',open);document.querySelector('#patterns .lesson-foot').hidden=open;}
+
 function openLesson(i){
   curLesson=i;const L=LESSONS[i];renderLessonNav(i);
   const intro=L.mode==='intro';document.getElementById('lesson-app').hidden=intro;
