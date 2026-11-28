@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>boop. trainer</title>
+<title>boop.tool</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2A3D63">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="boop trainer">
+<meta name="apple-mobile-web-app-title" content="boop.tool">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="description" content="Unofficial fan-made trainer for the board game boop.: rules, lessons, shapes, drills and an AI opponent.">
+<meta name="description" content="Unofficial fan-made tool for the board game boop.: rules, lessons, shapes, drills and an AI opponent.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -309,8 +309,11 @@ ul.legend .lg{margin:0}
 .an-concept .tag.att{background:var(--gold);color:#1C2442}.an-concept .tag.def{background:var(--danger)}
 .an-sub{color:var(--muted);font-size:14px;margin:10px 0 4px}
 .avoid{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--danger) 9%,transparent);border-left:3px solid var(--danger);border-radius:4px 10px 10px 4px;padding:8px 10px}
+.avoid.tip{background:color-mix(in srgb,var(--gold) 14%,transparent);border-left-color:var(--gold)}
 .avoid .mini{flex:none;height:auto;width:56px}
 .avoid p{margin:0;font-size:13.5px}
+.install-btn{align-self:center;margin-left:8px;border:2px solid var(--me);background:transparent;color:var(--ink);border-radius:999px;padding:4px 12px;font:600 13px var(--display);cursor:pointer}
+.install-help{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:8px 12px;margin:-8px 0 14px;font-size:14px}
 .foot{color:var(--muted);font-size:13px;margin-top:30px;max-width:70ch}
 </style>
 </head>
@@ -324,7 +327,7 @@ ul.legend .lg{margin:0}
 </svg>
 <main>
   <header class="top">
-    <div class="brand"><h1>boop<span class="dot">.</span></h1><p>trainer</p></div>
+    <div class="brand"><h1>boop<span class="dot">.</span>tool</h1><button id="install-btn" class="install-btn" hidden>Install app</button></div>
     <div role="tablist" aria-label="Sections">
       <button role="tab" data-tab="rules">Rules</button>
       <button role="tab" data-tab="patterns">Lessons</button>
@@ -333,6 +336,7 @@ ul.legend .lg{margin:0}
       <button role="tab" data-tab="play">Play</button>
     </div>
   </header>
+  <p id="install-help" class="install-help" hidden>On iPhone or iPad: tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. It then opens like an app and works offline.</p>
 
   <section class="panel" id="rules" hidden>
     <div class="lesson-head"><h2>How to play</h2><p class="intro">New to boop? Play through these steps; each one is a single move.</p></div>
@@ -475,9 +479,9 @@ function evalSide(s,p){
     if(x===0){if(o===2)sc+=oc===2?45:oc===1?16:9;else if(o===1)sc+=1;}}
   return sc;
 }
-// ===== Scoring (Texel-tuned v2: 19 measurements per side, fitted to self-play outcomes) =====
+// ===== Scoring (Texel-tuned v3: 19 measurements per side, fitted to 1.08M positions from 3-move-deep self-play) =====
 const RING=new Int8Array(36);for(let i=0;i<36;i++){const r=(i/6)|0,c=i%6;const d=Math.min(r,c,5-r,5-c);RING[i]=d>=2?2:d;}
-const TEX_ME=[27.12, 33.32, 45.4, 62.48, 80.26, 56.19, 76.42, 90.85, 29.51, 40.29, 6.07, -8.09, -4.02, -3.77, 12.52, 0.02, -1.48, -1.71, -5.77], TEX_OPP=[-27.97, -31.92, -44.86, -58.09, -79.73, -54.69, -70.73, -94.59, -13.7, -5.4, -2.94, 6.64, 7.11, 4.05, 2.4, -13.83, 2.38, 1.78, 4.88], TEX_K=0.015039, TEX_BIAS=27.48;
+const TEX_ME=[109.37, -23.28, 41.66, 68.98, 85.88, 15.26, 47.72, 69.67, 19.0, -4.59, 2.48, -7.6, -7.8, -4.59, 22.36, 13.92, 0.37, -1.75, -7.59], TEX_OPP=[-106.34, 21.07, -40.53, -66.04, -87.96, -14.36, -42.24, -70.82, -30.2, -11.32, -3.16, 4.47, 5.81, 4.51, -6.78, -7.54, 1.7, 2.07, 6.03], TEX_K=0.015039, TEX_BIAS=35.47;
 const NB=[];for(let i=0;i<36;i++){const r=(i/6)|0,c=i%6,a=[];for(const [dr,dc] of DIRS){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<6&&nc>=0&&nc<6)a.push(nr*6+nc);}NB.push(a);}
 function sideFeat(s,p,f,o){const b=s.b,sg=p===0?1:-1;let cats=s.pool[p][1];
   for(let i=0;i<36;i++){const v=b[i]*sg;if(v<=0)continue;if(v===1)f[o+2+RING[i]]++;else{cats++;f[o+5+RING[i]]++;}
@@ -757,8 +761,13 @@ class Puzzle{
     root.querySelector('[data-a=hint]').onclick=()=>this.hint();
   }
   load(def){this.def=def;this.start=clone(def.s);this.wins=null;this.wrong=false;this.usedSolve=false;this.reported=false;this.hinted=false;this.hintLevel=0;this.firstMove=null;this.firstBefore=null;this.reset();
-    if(def.mode!=='defend'&&!def.firstKeys)setTimeout(()=>this.ensureWins(),50);
-    else if(!def.good)setTimeout(()=>{if(this.def===def&&!def.good)def.good=genMoves(def.s).filter(m=>m.win||(!genMoves(m.s).some(x=>succ(x,def.goal))&&!sideForces(m.s,def.goal)));},60);}
+    if(def.mode!=='defend'&&!def.firstKeys)setTimeout(()=>{if(this.def===def)this.autoPiece(this.ensureWins());},50);
+    if(def.firstKeys)this.autoPiece(def.firstKeys.map(k=>({cat:k.split('|')[1]==='1'})));
+    else setTimeout(()=>{if(this.def!==def)return;if(!def.good)def.good=genMoves(def.s).filter(m=>m.win||(!genMoves(m.s).some(x=>succ(x,def.goal))&&!sideForces(m.s,def.goal)));this.autoPiece(def.good);},60);}
+  // When every answer uses the same kind of piece, start with it selected (unless choosing the piece is the point)
+  autoPiece(moves){if(this.def.pieceChoice||!moves||!moves.length||this.busy||this.done)return;
+    const t=new Set(moves.map(m=>!!m.cat));if(t.size!==1)return;const want=[...t][0]?'cat':'kit';
+    const p=this.view.s.pool[this.view.s.turn===0?0:0];if((want==='cat'?p[1]:p[0])===0)return;this.tray.sel=want;this.tray.update();}
   hint(){
     if(this.busy||this.done)return;const goal=this.def.goal;let c;
     if(this.def.mode==='defend'){c=this.def.good||genMoves(this.view.s).filter(m=>m.win||(!genMoves(m.s).some(x=>succ(x,goal))&&!sideForces(m.s,goal)));this.def.good=c;}
@@ -818,6 +827,7 @@ class Puzzle{
       const r=await playMove(this.view,best.cell,best.cat,best.opt);this.sync();
       if(this.stage===1){this.firstMove=m;this.firstBefore=before;}
       this.stage++;this.stage2=clone(this.view.s);this.resetHint();
+      if(left-1===1){const busy=this.busy;this.busy=false;this.autoPiece(genMoves(this.view.s).filter(x=>succ(x,goal)));this.busy=busy;}
       this.say(sc&&sc.say?sc.say:`Gray placed a ${pieceWord(r.cat)} on ${nm(r.cell)}. ${left-1>1?'Keep going.':'Finish it.'}`);
     }else{
       this.wrong=true;await sleep(400*T);
@@ -839,7 +849,7 @@ class Puzzle{
       if(formed.length)shapeNote=`Shape: your first move built ${formed.map(f=>'the '+f.name).join(' and ')}.`;
       if(this.def.shape&&!formed.includes(this.def.shape)){const b=(this.wins||[]).find(w=>shapeIn(w.s.b,this.def.shape,this.def.goal==='line'));
         if(b)shapeNote+=(shapeNote?' ':'')+`That wins too, but the ${this.def.shape.name} came from a cat on ${nm(b.cell)}.`;}}
-    this.say(this.def.goal==='line'?'Three kittens in a row — they graduate!':'Three cats in a row. You win!');
+    this.say(this.def.goal==='line'?'Three in a row: that line graduates!':'Three cats in a row. You win!');
     this.explainEl.hidden=false;
     this.explainEl.innerHTML=(shapeNote?`<p><b>${shapeNote}</b></p>`:'')+(this.def.after?`<p>${this.def.after}</p>`:'')+`<p class="how">${how}</p>`+(first?`<p class="how">${first}</p>`:'');
     this.report(!this.wrong&&!this.usedSolve&&!this.hinted);this.def.onSolved&&this.def.onSolved(!this.usedSolve);this.view.toast(this.def.goal==='line'?'Graduated!':'Three in a row!');this.maybeAuto();
@@ -858,7 +868,8 @@ class Puzzle{
         const {r}=stubbornReply(this.view.s,goal);
         if(r){const y=await playMove(this.view,r.cell,r.cat,r.opt);this.sync();await sleep(350*T);
           const fin=genMoves(this.view.s).find(x=>succ(x,goal));if(fin){await playMove(this.view,fin.cell,fin.cat,fin.opt);this.sync();}}}
-      this.say(`That didn’t stop it: Gray’s attack started with ${nm(f.cell)}. Press Reset and look for a move that breaks the shape or takes the key square.`);}
+      const eight=f.win&&f.s.b.filter(v=>v===-2).length===8;
+      this.say(eight?'That didn’t stop it: Gray wins by getting all 8 cats onto the bed. Press Reset and look for a move that knocks some of its cats off.':`That didn’t stop it: Gray’s attack started with ${nm(f.cell)}. Press Reset and look for a move that breaks the shape or takes the key square.`);}
     else this.say('That move doesn’t stop Gray. Press Reset and try another.');
     this.busy=false;
   }
@@ -976,21 +987,28 @@ const LESSONS=[
   intro:'The winning move here hands Gray a free three in a row. Find it anyway.',
   after:'e4 boops Gray’s d5 kitten up to c6, completing c6–c5–c4 for Gray. But Gray only cashes that in at the end of its turn, and first it has to answer your threats on f4 and f3. One move can’t do both. A gift is fine when it arrives too late to matter.'},
  {ch:'Graduation choices',mode:'intro',title:'Pick for the next move',
-  intro:'Making a line isn’t the end of the decision. You choose which line graduates, and with all 8 pieces on the bed you can take one back instead. Choose for your next move, not this one.'},
+  intro:'Making a line isn’t the end of the decision. You choose which line graduates, with all 8 pieces on the bed you can take one back instead, and you choose kitten or cat every turn. Choose for your next move, not this one, and keep count of the cats on the bed.'},
  {ch:'Graduation choices',title:'Line or take-back',n:2,goal:'win',you:['a6','B6','D6','b4','C4','f3','a1'],them:['e4','b3','c3','d2'],pool:[[0,1],[3,1]],
   intro:'Your last piece goes on d4, making b4–c4–d4. With all 8 on the bed you can graduate that line or take back one piece. Only one choice wins.',
-  after:'Take back b4. The kitten comes home as a cat, c4–d4 stays on the bed, and it threatens both b4 and e4. Graduating the line would have cleared away your own pair.'}, {ch:'Strategy',mode:'intro',title:'Beyond the next move',
-  intro:'Tactics win positions; strategy decides who gets the tactics. These notes come from the engine’s tuned scoring and 644 engine-vs-engine games at about Medium strength, so treat them as strong tendencies, not laws.'},
+  after:'Take back b4. The kitten comes home as a cat, c4–d4 stays on the bed, and it threatens both b4 and e4. Graduating the line would have cleared away your own pair.'},
+ {ch:'Graduation choices',title:'Fill the gap with a kitten',n:1,goal:'line',pieceChoice:true,you:['C3','E3'],them:['b5','f1','a1'],pool:[[5,1],[5,0]],
+  intro:'You have a cat and five kittens. Make a line right now, and think about which piece to use.',
+  after:'Kittens can’t boop cats, so a kitten on d3 slips between your cats without moving them, and c3–d3–e3 graduates: both cats come back and the kitten becomes a third. A cat on d3 would boop c3 and e3 apart.'},
+ {ch:'Graduation choices',title:'Stop the eight-cat win',mode:'defend',goal:'win',you:['D6','D2','F3'],them:['A5','F5','C4','C2','F2','D1','F1'],pool:[[0,5],[0,1]],
+  intro:'Gray has seven cats on the bed and its eighth in hand. Wherever that cat goes, Gray wins with all 8 cats out. Find the only move that stops it.',
+  after:'A cat on e2 knocks three of Gray’s cats off the bed (f2, f1 and d1), so Gray can’t get all eight out next turn, and your new d2–e2 pair threatens f2. Blocking lines doesn’t help here: Gray’s eighth cat wins anywhere. Count the opponent’s cats on the bed.'},
+ {ch:'Strategy',mode:'intro',title:'Beyond the next move',
+  intro:'Tactics win positions; strategy decides who gets the tactics. These notes come from the engine’s tuned scoring, 644 engine-vs-engine games at about Medium strength and 20,000 games with the engine looking three moves ahead, so treat them as strong tendencies, not laws.'},
  {ch:'Strategy',mode:'intro',title:'The opening is flexible',
-  intro:'Your very first kitten barely matters: whoever moved first won 48% of games whether it went in the centre, the next ring or on the edge, and moving first was no advantage overall. Spend early moves putting pieces in contact rather than racing for one perfect square. As the bed fills, though, the centre is worth more: the engine values a centre piece about two-thirds more than an edge one, because edge pieces get booped off.'},
+  intro:'Your very first kitten barely matters: whoever moved first won 48% of games whether it went in the centre, the next ring or on the edge, and moving first was no advantage overall. Spend early moves putting pieces in contact rather than racing for one perfect square. As the bed fills, though, the centre is worth more: the engine values a kitten in the centre about twice as much as one on the edge, because edge pieces get booped off.'},
  {ch:'Strategy',mode:'intro',title:'Race to the first graduation',
-  intro:'Whoever graduated first won 66% of games, and the first graduation came around move 12 for each player. Cats are power: kittens can’t move them, and only cats win. But graduating also takes three pieces off the bed, which the engine values almost as much as the three cats you get back. Graduate when it gives you cats you can use soon, not just because a line is there.'},
+  intro:'Whoever graduated first won 65% of the 20,000 deeper games, and the first graduation came around move 9 for each player. Cats are power: kittens can’t move them, and only cats win. To the engine, a cat in hand is worth about as much as a kitten in the centre and twice one on the edge, so cashing in edge kittens is a clear gain. A line of centre kittens is worth nearly as much on the bed: there, graduate when it gives you cats you can use soon.'},
  {ch:'Strategy',mode:'intro',title:'Stay on the bed, stay in touch',
-  intro:'The engine’s scoring rewards pieces on the bed almost as much as cats in hand, and docks points for pieces with no friendly neighbour. Pieces in contact can be booped into lines and back each other up; lone ones mostly can’t. When nothing sharp is on, a quiet move that touches your other pieces is rarely wrong.'},
+  intro:'Cats do their work on the bed: the engine values a cat on the bed about 1.3 times one in hand on the edge and twice as much in the centre, so don’t hoard them without a reason. It also docks points for pieces with no friendly neighbour. Pieces in contact can be booped into lines and back each other up; lone ones mostly can’t. When nothing sharp is on, a quiet move that touches your other pieces is rarely wrong.'},
  {ch:'Strategy',mode:'intro',title:'Cats when Gray has none',
   intro:'Count Gray’s cats, in hand and on the bed. While Gray has no cat in hand, your cats can only be blocked, never booped, so every open pair of cats is a win. That’s why spending Gray’s cats (lesson 14) is so strong, and why you shouldn’t boop Gray’s cats off the bed: that hands them back.'},
  {ch:'Strategy',mode:'intro',title:'The eight-cat win is real',
-  intro:'A quarter of these games (158 of 644) ended with one player’s 8 cats all on the bed rather than three in a row. Every forced take-back of a kitten turns it into a cat, so a player with lots of cats can win without ever making a line. If Gray’s pieces are mostly cats, blocking lines isn’t enough: keep booping cats off the bed and keep graduating your own.'}
+  intro:'A quarter of the Medium games (158 of 644) ended with one player’s 8 cats all on the bed rather than three in a row, and up to about 15% of the deeper games. Every forced take-back of a kitten turns it into a cat, so a player with lots of cats can win without ever making a line. If Gray’s pieces are mostly cats, blocking lines isn’t enough: keep booping cats off the bed and keep graduating your own.'}
 ];
 
 // ===== Drill generator =====
@@ -1021,7 +1039,9 @@ async function generateDrill(kind,progress){
 
 // ===== Adaptive skill =====
 // Ratings of each ladder step, from bot-vs-bot self-play (top steps are rough: few games)
-const STEP_ELO=[400,875,1061,1269,1529,1549,1648,1721,1871,2151,2501];
+// Ratings on the original scale (v1.3 and earlier), so saved skill scores keep meaning the same opponent strength:
+// the v1.4 calibration (anchored at Beginner=400) shifted by the measured gain of the new scoring at each rating
+const STEP_ELO=[564,1063,1283,1484,1700,1879,2069,2126,2305,2487,2729];
 function eloToX(r){if(r<=STEP_ELO[0])return 0;for(let i=0;i<STEP_ELO.length-1;i++)if(r<=STEP_ELO[i+1])return i+(r-STEP_ELO[i])/(STEP_ELO[i+1]-STEP_ELO[i]);return STEP_ELO.length-1;}
 function xToElo(x){const i=Math.min(STEP_ELO.length-2,Math.floor(x));return Math.round(STEP_ELO[i]+(x-i)*(STEP_ELO[i+1]-STEP_ELO[i]));}
 function tierText(x){return x<1?'plays loosely and often misses threats':x<4?'looks one move ahead, with some mistakes':x<5?'looks one move ahead cleanly':x<7?'looks two moves ahead, with some mistakes':x<8?'looks two moves ahead cleanly':x<10?'looks three moves ahead':'full strength, same as Expert';}
@@ -1043,7 +1063,7 @@ class Play{
      <div class="actions"><button class="btn" data-a="new">New game</button><button class="btn ghost" data-a="undo">Undo</button><button class="btn" data-a="review" hidden>Review game</button></div>
      <div class="review" hidden></div>
      <div class="settings">
-      <label>Gray plays <select data-s="level"><option value="adaptive" selected>Adaptive (rated)</option><option value="pvp">A friend (pass and play)</option><optgroup label="Fixed level"><option value="L0">Beginner (about 400)</option><option value="L1">Novice (about 900)</option><option value="L2">Casual (about 1050)</option><option value="L3">Easy (about 1250)</option><option value="L5">Medium (about 1550)</option><option value="L6">Tricky (about 1650)</option><option value="L8">Strong (about 1850)</option><option value="L9">Hard (about 2150)</option><option value="L10">Expert (about 2500)</option></optgroup></select></label>
+      <label>Gray plays <select data-s="level"><option value="adaptive" selected>Adaptive (rated)</option><option value="pvp">A friend (pass and play)</option><optgroup label="Fixed level"><option value="L0">Beginner (about 550)</option><option value="L1">Novice (about 1050)</option><option value="L2">Casual (about 1300)</option><option value="L3">Easy (about 1500)</option><option value="L4">Medium (about 1700)</option><option value="L5">Tricky (about 1900)</option><option value="L6">Strong (about 2050)</option><option value="L8">Hard (about 2300)</option><option value="L10">Expert (about 2750)</option></optgroup></select></label>
       <label class="first-wrap">First move (next game) <select data-s="first"><option value="0">You (orange)</option><option value="1">Gray</option></select></label>
       <label class="check coach-wrap"><input type="checkbox" data-s="coach" checked> Coach marks</label>
       <label class="check evalbar-wrap"><input type="checkbox" data-s="evalbar"> Eval bar</label>
@@ -1332,13 +1352,13 @@ class Play{
 const SHAPES=[
  {id:'pair',group:'kit',name:'Open pair',vars:['xx','x./.x'],noCat:true,uni:'Wins anywhere both ends are on the bed, when Gray has no cat in hand.',
   why:'Kittens can’t boop cats, so Gray can only sit on one end. Extending a pair is self-backing, so the other end always finishes.'},
- {id:'far',group:'patch',name:'Far pairs',show:4,avoid:{v:'xx/../xx',text:'Two empty squares between the pairs, not one. With one empty row between them, Gray’s cat dropped in that row touches both pairs and breaks them both: that layout never forces a win.'},vars:['xx..x/....x', 'xx.../....x/....x', 'xx.../...../...xx', 'x..../.x.../...x./....x', 'xx.../...../....x/....x', 'xx./.../.../.x./..x', 'xx../..../..../..x./...x', 'xx.../...../...../...xx', 'xx.../...../...../...x./....x', 'xx.../...../...../....x/....x', 'xx/../../../xx', 'xx./.../.../.../.xx', 'xx../..../..../..../..xx', 'xx.../...../...../...../...xx'],
+ {id:'far',group:'patch',name:'Far pairs',open:true,show:4,avoid:{v:'xx/../xx',text:'Two empty squares between the pairs, not one. With one empty row between them, Gray’s cat dropped in that row touches both pairs and breaks them both: that layout never forces a win.'},vars:['xx..x/....x', 'xx.../....x/....x', 'xx.../...../...xx', 'x..../.x.../...x./....x', 'xx.../...../....x/....x', 'xx./.../.../.x./..x', 'xx../..../..../..x./...x', 'xx.../...../...../...xx', 'xx.../...../...../...x./....x', 'xx.../...../...../....x/....x', 'xx/../../../xx', 'xx./.../.../.../.xx', 'xx../..../..../..../..xx', 'xx.../...../...../...../...xx'],
   uni:'Any two open pairs, in any directions, with at least two empty squares between them: 248 of 248 such positions win.',
   why:'A placed piece only boops its 8 neighbours. If no square touches both pairs, whatever Gray does to one pair, the other finishes. Bookends are the tidy version; the rule works at any angle.'},
- {id:'staircase',group:'patch',name:'Staircase',vars:['xx./.xx'],
+ {id:'staircase',group:'core',name:'Staircase',vars:['xx./.xx'],
   uni:'Wins whenever both of its row pairs are open (64 of 64 positions).',
   why:'Two pairs stepped one square apart, with a diagonal pair hidden in the middle. Gray’s cat can reach both rows, but every boop leaves one of the three pairs standing.'},
- {id:'patched',group:'patch',name:'Patched pair',vars:['x../.../.xx/.../.x.','x../.../.xx/.../x..','x../.../.xx/.../..x','x.../..../.xx./..../...x','x./../xx/../x.','x./../xx/../.x','x./../x./.x/../.x'],
+ {id:'patched',group:'patch',name:'Patched pair',open:true,tip:{v:'x./../x./.x/../.x',label:'Diagonal pairs are pickier.',text:'The patches must sit exactly two squares beyond each end, in the same column as the cat they guard. Shift either one by a column and the shape never forces a win.'},vars:['x../.../.xx/.../.x.','x../.../.xx/.../x..','x../.../.xx/.../..x','x.../..../.xx./..../...x','x./../xx/../x.','x./../xx/../.x','x./../x./.x/../.x'],
   uni:'Every version wins whenever both ends of the pair are on the bed.',
   why:'An open pair can only be broken by a cat dropped beside it, and that boop pushes the pair’s cats away from Gray’s piece. With a patch two rows out on each side, wherever Gray breaks the pair from, the cats get pushed toward a patch and you’re left with a fresh threat. Gray’s cat is spent either way.'},
  {id:'square',group:'core',name:'Square',vars:['xx/xx'],uni:'Wins from every spot on an empty bed.',
@@ -1369,8 +1389,12 @@ for(const S of SHAPES){S.tfs=[];for(const v of S.vars){const p=parseVar(v);const
 function shapeIn(b,S,kit){ // any orientation of S present? x = your cat (or any of your pieces in kitten mode), o = any Gray piece
   for(const tf of S.tfs)for(let dr=0;dr+tf.R<=6;dr++)for(let dc=0;dc+tf.C<=6;dc++){
     let ok=true;for(const [a,c,ch] of tf.pts){const v=b[(a+dr)*6+c+dc];if(ch==='x'?(kit?v<=0:v!==2):v>=0){ok=false;break;}}
+    if(ok&&S.open&&!pairsOpen(b,tf.pts.filter(p=>p[2]==='x').map(([a,c])=>[a+dr,c+dc])))ok=false;
     if(ok)return true;}
   return false;}
+// every adjacent pair among these cells has both end squares on the bed and empty
+function pairsOpen(b,cells){for(let i=0;i<cells.length;i++)for(let j=i+1;j<cells.length;j++){const [r1,c1]=cells[i],[r2,c2]=cells[j];const dr=r2-r1,dc=c2-c1;
+  if(Math.max(Math.abs(dr),Math.abs(dc))!==1)continue;for(const [r,c] of [[r1-dr,c1-dc],[r2+dr,c2+dc]])if(r<0||r>5||c<0||c>5||b[r*6+c])return false;}return true;}
 function shapesFormed(before,after,kit){return SHAPES.filter(S=>!(S.noCat&&(kit||after.pool[1][1]>0))&&shapeIn(after.b,S,kit)&&!shapeIn(before.b,S,kit));}
 function rint(n){return Math.floor(Math.random()*n);}
 function mirror(s){const t=clone(s);for(let i=0;i<36;i++)t.b[i]=-s.b[i];t.pool=[s.pool[1].slice(),s.pool[0].slice()];t.turn=1-s.turn;if(s.winner>=0)t.winner=1-s.winner;return t;}
@@ -1423,8 +1447,19 @@ function shapeDrill(ids,kit){
   const wins=allForcedG(s,2,goal);if(wins.length>(S.noCat?8:6))return null;
   return {s,goal,n:2,wins,shape:S,kit};}
 // Defence drill: mirror a shape drill, so Gray threatens and you move first
-function defenseDrill(ids,kit){
-  const d=shapeDrill(ids,kit);if(!d)return null;const goal=d.goal;
+// Is a drill really about its shape? level 1: the shape alone (nothing else on the bed) still forces the result
+// where it's built; level 2: also, every winning first move builds the shape (no coincidental wins)
+function shapeCellsIn(b,S,kit){for(const tf of S.tfs)for(let dr=0;dr+tf.R<=6;dr++)for(let dc=0;dc+tf.C<=6;dc++){let ok=true;const cells=[];
+  for(const [a,c,ch] of tf.pts){const i=(a+dr)*6+c+dc;const v=b[i];if(ch==='x'?(kit?v<=0:v!==2):v>=0){ok=false;break;}cells.push([i,ch]);}if(ok)return cells;}return null;}
+function shapeDrillOk(d,level){const kit=!!d.kit,goal=d.goal,S=d.shape;
+  if(level>=2&&!d.wins.every(w=>shapeIn(w.s.b,S,kit)))return false;
+  for(const w of d.wins){if(!shapeIn(w.s.b,S,kit))continue;const cells=shapeCellsIn(w.s.b,S,kit);const t=newState(1);let mc=0,gk=0;
+    for(const [i,ch] of cells){if(ch==='x'){t.b[i]=kit?1:2;mc++;}else{t.b[i]=w.s.b[i];gk++;}}
+    const gc=(S.noCat||kit)?0:1;t.pool=kit?[[8-mc,0],[8-gk,0]]:[[Math.max(0,8-mc-1),1],[8-gk-gc,gc]];
+    if(hasAnyLine(t)||!genMoves(t).every(r=>!r.win&&genMoves(r.s).some(m=>succ(m,goal))))return false;}
+  return true;}
+function defenseDrill(ids,kit,accept){
+  const d=shapeDrill(ids,kit);if(!d||(accept&&!accept(d)))return null;const goal=d.goal;
   const s=mirror(d.s);s.turn=0;
   if(genMoves(s).some(m=>succ(m,goal)))return null;
   const good=[];DEADLINE=Date.now()+3000;
@@ -1440,10 +1475,10 @@ function loadSP(){try{const v=JSON.parse(localStorage.getItem(SP_KEY));if(v&&v.s
 let SP=loadSP();function saveSP(){try{localStorage.setItem(SP_KEY,JSON.stringify(SP));}catch(e){}}
 // Unlock order follows how often each shape is one move away in real games (engine self-play study);
 // the square is easy but almost never comes up, so it comes last
-const CURRIC=['pair','y','bent','hook','patched','far','staircase','anchored','bookends','zigzag','five','square'];
+const CURRIC=['pair','y','bent','hook','patched','far','anchored','bookends','zigzag','five','staircase','square'];
 const USE_ORDER=[...CURRIC];
 function byUse(list){return [...list].sort((a,b)=>USE_ORDER.indexOf(a.id)-USE_ORDER.indexOf(b.id));}
-const USEFUL={far:0.65,staircase:0.55,patched:0.7,pair:0.6,y:1,bent:0.9,hook:0.85,anchored:0.6,bookends:0.5,zigzag:0.45,five:0.35,square:0.15};
+const USEFUL={far:0.65,staircase:0.25,patched:0.7,pair:0.6,y:1,bent:0.9,hook:0.85,anchored:0.6,bookends:0.5,zigzag:0.45,five:0.35,square:0.15};
 function recRate(id){const r=(SP.stats[id]||{}).rec||[];return r.length?r.reduce((a,b)=>a+b,0)/r.length:null;}
 function autoPool(kit){return CURRIC.slice(0,SP.unlocked).filter(id=>!(kit&&id==='pair'));}
 function autoPick(kit){const pool=autoPool(kit);if(!pool.length)return 'square';
@@ -1469,7 +1504,7 @@ function finishCount(S){const v=S.vars[0];const p=parseVar(v);const R=Math.max(.
 const GROUPS=[
  {g:'kit',title:'Against kittens only',text:'When Gray has no cat in hand, two cats are enough.'},
  {g:'patch',title:'Pair families',text:'Rules that cover many layouts at once. Each wins whenever its pairs are open: both end squares on the bed and empty. A pair against the edge, or with a piece on its end, isn’t a threat.'},
- {g:'core',title:'Four-cat mates',text:'Once Gray holds a cat, no two- or three-cat shape is safe on an empty bed. These are the nine four-cat shapes (six families) that win from every position.'},
+ {g:'core',title:'Four-cat mates',text:'Once Gray holds a cat, no two- or three-cat shape is safe on an empty bed. These are the nine four-cat shapes (six families) that win from every position on an empty bed, plus the Staircase, which wins whenever both of its pairs are open.'},
  {g:'anch',title:'Anchored threes',text:'Gray’s pieces can help you. With two Gray kittens in the right places, three cats are enough.'},
  {g:'five',title:'Five-cat repairs',text:'28 five-cat shapes win everywhere without containing a four-cat mate. These four show the idea.'},
 
@@ -1480,7 +1515,7 @@ function buildShapesTab(){
   for(const G of GROUPS){html+=`<h3 class="grp">${G.title}</h3><p class="grp-text">${G.text}</p><div class="cards">`;
     for(const S of byUse(SHAPES.filter(x=>x.group===G.g))){
       const stat=`${S.uni} ${finishCount(S)} finishing squares${S.vars.length>1?' (first version)':''} when Gray doesn’t interfere.`;
-      html+=`<article class="shape-card"><div class="minis">${S.vars.slice(0,S.show||S.vars.length).map(miniSVG).join('')}${S.show&&S.vars.length>S.show?`<span class="more">+${S.vars.length-S.show} more</span>`:''}</div><h4>${S.name}</h4><p class="stat">${stat}</p><p>${S.why}</p>${S.avoid?`<div class="avoid">${miniSVG(S.avoid.v)}<p><b>Avoid:</b> ${S.avoid.text}</p></div>`:''}
+      html+=`<article class="shape-card"><div class="minis">${S.vars.slice(0,S.show||S.vars.length).map(miniSVG).join('')}${S.show&&S.vars.length>S.show?`<span class="more">+${S.vars.length-S.show} more</span>`:''}</div><h4>${S.name}</h4><p class="stat">${stat}</p><p>${S.why}</p>${S.avoid?`<div class="avoid">${miniSVG(S.avoid.v)}<p><b>Avoid:</b> ${S.avoid.text}</p></div>`:''}${S.tip?`<div class="avoid tip">${miniSVG(S.tip.v)}<p><b>${S.tip.label}</b> ${S.tip.text}</p></div>`:''}
         ${`<p class="prog" data-prog="${S.id}">${progText(S.id)}</p>`}<div class="card-acts"><button class="btn small" data-try="${S.id}">Show on the board</button>${`<button class="btn small ghost" data-drillshape="${S.id}">Practise in Drills</button>`}</div></article>`;}
     html+='</div>';}
   lib.innerHTML=html;
@@ -1581,7 +1616,9 @@ function drillIds(){return SP.auto?null:SP.sel.filter(id=>SHAPES.some(S=>S.id===
 async function generateShapeDrill(defend){const t0=Date.now();
   while(true){const sl=Date.now();
     while(Date.now()-sl<45){const ids=drillIds()||[autoPick(SP.kit)];if(!ids.length)return null;
-      const d=defend?defenseDrill(ids,SP.kit):shapeDrill(ids,SP.kit);if(d)return d;}
+      // first few seconds: only drills where every win builds the shape and the shape alone forces it; then relax to the second check
+      const level=Date.now()-t0<4000?2:1;
+      const d=defend?defenseDrill(ids,SP.kit,x=>shapeDrillOk(x,level)):shapeDrill(ids,SP.kit);if(d&&(defend||shapeDrillOk(d,level)))return d;}
     await sleep(0);}}
 // ===== Mistake deck =====
 function deckAdd(item){const key=Array.from(item.s.b).join()+item.kind;
@@ -1781,7 +1818,7 @@ class Tutorial{
     this.view.toast(m.win?'You win!':m.opt&&m.opt.kind==='line'?'Graduated!':'Nice');}
 }
 // ===== Version & feedback =====
-const APP_VERSION='1.2';
+const APP_VERSION='1.4';
 // Leave empty to auto-detect from a github.io address (USERNAME/USERNAME.github.io); set to 'owner/repo' to override
 const FEEDBACK_REPO='';
 (function(){
@@ -1792,7 +1829,18 @@ const FEEDBACK_REPO='';
   if(!repo){document.getElementById('feedback-wrap').hidden=true;return;}
   a.onclick=()=>{const tab=(document.querySelector('[role=tab][aria-selected=true]')||{}).textContent||'';
     const body=`**What happened, or what's your idea?**\n\n\n**What did you expect?**\n\n\n---\nApp version: ${APP_VERSION}\nTab: ${tab}\nDevice: ${navigator.userAgent}`;
-    a.href=`https://github.com/${repo}/issues/new?title=${encodeURIComponent('boop trainer feedback: ')}&labels=${encodeURIComponent('boop-trainer')}&body=${encodeURIComponent(body)}`;};
+    a.href=`https://github.com/${repo}/issues/new?title=${encodeURIComponent('boop.tool feedback: ')}&labels=${encodeURIComponent('boop-tool')}&body=${encodeURIComponent(body)}`;};
+})();
+// ===== Install as an app (only on the hosted web-app version, which has a manifest) =====
+(function(){const btn=document.getElementById('install-btn'),help=document.getElementById('install-help');let ev=null;
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(standalone||!document.querySelector('link[rel=manifest]'))return;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;btn.hidden=false;});
+  addEventListener('appinstalled',()=>{btn.hidden=true;help.hidden=true;ev=null;});
+  if(ios)btn.hidden=false; // Safari has no install prompt, so the button shows how instead
+  btn.onclick=async()=>{if(ev){ev.prompt();try{const r=await ev.userChoice;if(r&&r.outcome==='accepted')btn.hidden=true;}catch(e){}ev=null;}
+    else help.hidden=!help.hidden;};
 })();
 // ===== Tabs & boot =====
 const playRoot=document.getElementById('play-app');
@@ -1856,7 +1904,7 @@ function openLesson(i){
   const num=LESSONS.slice(0,i+1).filter(x=>x.mode!=='intro').length;
   document.getElementById('lesson-kind').textContent=`Lesson ${num}: `+(L.mode==='defend'?'defend':L.n===1?'find it in one move':L.n===3?'force it in three moves':'force it in two moves');
   const shape=L.shape?SHAPES.find(x=>x.id===L.shape):null;
-  const def={s:stateFrom(L),n:L.n,goal:L.goal,after:L.after,firstKeys:L.firstKeys,script:L.script,onSolved:own=>{if(own)markLesson(i);}};
+  const def={s:stateFrom(L),n:L.n,goal:L.goal,after:L.after,firstKeys:L.firstKeys,script:L.script,pieceChoice:L.pieceChoice,onSolved:own=>{if(own)markLesson(i);}};
   def.shape=shape;
   if(L.mode==='defend'){def.mode='defend';def.threat=L.threat?L.threat.map(sqi):null;}
   lesson.load(def);

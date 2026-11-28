@@ -1,4 +1,4 @@
-# boop. trainer
+# boop.tool
 
 Unofficial fan project. Not affiliated with or endorsed by Smirk & Dagger Games; boop. is their trademark.
 
