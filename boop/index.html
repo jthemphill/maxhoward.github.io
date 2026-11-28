@@ -214,7 +214,6 @@ details.rules li{margin:4px 0}
 .how-read p{margin:6px 0 0;font-size:15px}
 #shape-now{font:700 24px/1.15 var(--display);margin:4px 0 10px;color:var(--ink)}
 #shape-now .sub{display:block;font:500 14px var(--body);color:var(--muted);margin-top:2px}
-.trap-tag{font:700 12px var(--display);background:var(--danger);color:#fff;border-radius:6px;padding:2px 6px;vertical-align:middle;margin-left:6px}
 @media (min-width:820px){.shape-chooser{flex-wrap:wrap;overflow:visible}}
 @media (max-width:819px){.shape-chooser{mask-image:linear-gradient(90deg,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}}
 ul.legend{list-style:none;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px 14px}
@@ -225,8 +224,9 @@ ul.legend .lg{margin:0}
 .tray-btn.shake{animation:shake .38s ease-in-out}
 @keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.tray-btn.shake{animation:none}}
-.toast{position:absolute;left:50%;top:5%;transform:translate(-50%,-6px);background:var(--ink);color:var(--bg);font:600 15px var(--display);padding:7px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.toast{position:absolute;left:50%;top:8px;transform:translate(-50%,-6px);background:var(--ink);color:var(--bg);font:600 15px var(--display);padding:7px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast-slot{position:relative;height:0;z-index:6}
 .ch-label{flex:none;align-self:center;font:600 12px var(--display);color:var(--muted);padding:0 2px 0 8px}
 .ch-label:first-child{padding-left:2px}
 .lesson-pill.done .num{background:var(--good,#2E8B57);color:#fff}
@@ -308,6 +308,9 @@ ul.legend .lg{margin:0}
 .an-concept .tag{display:inline-block;font:700 12px var(--display);border-radius:6px;padding:1px 6px;margin-right:6px;background:var(--quilt);color:#fff}
 .an-concept .tag.att{background:var(--gold);color:#1C2442}.an-concept .tag.def{background:var(--danger)}
 .an-sub{color:var(--muted);font-size:14px;margin:10px 0 4px}
+.avoid{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--danger) 9%,transparent);border-left:3px solid var(--danger);border-radius:4px 10px 10px 4px;padding:8px 10px}
+.avoid .mini{flex:none;height:auto;width:56px}
+.avoid p{margin:0;font-size:13.5px}
 .foot{color:var(--muted);font-size:13px;margin-top:30px;max-width:70ch}
 </style>
 </head>
@@ -600,8 +603,12 @@ class BoardView{
     this.onCell=null;this.clearMarks();
     this.cellsEl.addEventListener('click',e=>{const b=e.target.closest('.cell');if(b&&this.onCell)this.onCell(+b.dataset.i);});
   }
-  toast(t){const el=this.root.querySelector('.toast');el.textContent=t;el.classList.add('show');clearTimeout(this.tt);this.tt=setTimeout(()=>el.classList.remove('show'),2200);}
-  setState(s){this.s=clone(s);this.ids=this.ids.map((_,i)=>s.b[i]?PID++:0);
+  toast(t){let el=this.toastEl;
+    // the message pops up just under the kitten/cat buttons, so it never covers the board
+    if(!el){el=this.root.querySelector('.toast');const wrap=this.root.closest('.board-wrap');const tray=wrap&&wrap.querySelector('.tray');
+      const slot=document.createElement('div');slot.className='toast-slot';(tray||this.root).after(slot);slot.appendChild(el);this.toastEl=el;}
+    el.textContent=t;el.classList.add('show');clearTimeout(this.tt);this.tt=setTimeout(()=>el.classList.remove('show'),1800);}
+  setState(s){if(this.cancelChoose){const c=this.cancelChoose;this.cancelChoose=null;c();}this.s=clone(s);this.ids=this.ids.map((_,i)=>s.b[i]?PID++:0);
     this.piecesEl.innerHTML='';this.els.clear();this.render(true);this.clearMarks();}
   pos(el,i,dr=0,dc=0){const r=((i/6)|0)+dr,c=i%6+dc;el.style.left=(c*100/6)+'%';el.style.top=(r*100/6)+'%';}
   render(instant){
@@ -662,7 +669,8 @@ function chooseOption(view,R,ui){
         msg.textContent=line?`This line graduates: ${sel.cells.map(c=>view.s.b[c]===2?'cat':'kitten').join(', ')}. ${multi?'Tap it again to switch, or':'Tap again or'} press ✓ to confirm.`
           :`Take back this ${kit?'kitten (it comes home as a cat)':'cat'}. ${multi?'Tap it again to switch, or':'Tap again or'} press ✓ to confirm.`;
         go.disabled=false;go.textContent=line?'Graduate this line':'Take this piece back';pill.hidden=false;pill.textContent='✓ '+go.textContent;}};
-    const finish=o=>{pill.remove();view.onCell=prevCell;view.linesEl.innerHTML='';glow(null);ui.innerHTML='';view.clearMarks();res(o);};
+    const finish=o=>{view.cancelChoose=null;pill.remove();view.onCell=prevCell;view.linesEl.innerHTML='';glow(null);ui.innerHTML='';view.clearMarks();res(o);};
+    view.cancelChoose=()=>finish(null); // Reset, Next puzzle, a new game etc. abandon the choice
     go.onclick=pill.onclick=()=>{if(sel)finish(sel);};
     view.onCell=i=>{const cands=[...lines.filter(o=>o.cells.includes(i)),...ones.filter(o=>o.cells[0]===i)];
       if(!cands.length){view.toast(lines.length?'Tap a coloured line':'Tap one of your pieces');return;}
@@ -679,7 +687,7 @@ async function playMove(view,cell,cat,opt,chooserUI){
   const R=resolutions(t);
   let o=null;
   if(!R.win&&R.opts.length){
-    if(opt==='ask')o=R.opts.length===1?R.opts[0]:await chooseOption(view,R,chooserUI);
+    if(opt==='ask'){o=R.opts.length===1?R.opts[0]:await chooseOption(view,R,chooserUI);if(o===null)return {aborted:true};}
     else o=R.opts.find(x=>opt&&x.cells.join()===opt.cells.join())||R.opts[0];
   }
   const u=await view.animResolve(R,o);
@@ -788,7 +796,7 @@ class Puzzle{
     const cat=this.tray.sel==='cat';const s=this.view.s;
     if(this.tray.blocked()){const w=this.tray.sel==='cat'?'cats':'kittens',o=this.tray.sel==='cat'?'Kitten':'Cat';this.say(`You’re out of ${w}. Tap ${o} to switch.`);this.view.toast(`Out of ${w}`);return;}
     this.busy=true;const before=clone(s);
-    const m=await playMove(this.view,i,cat,'ask',this.chooser);this.sync();
+    const m=await playMove(this.view,i,cat,'ask',this.chooser);if(m.aborted)return;this.sync();
     if(succ(m,this.def.goal)){this.solved(before,m);this.busy=false;return;}
     const left=this.def.n-(this.stage-1),goal=this.def.goal;
     if(left<=1){
@@ -840,7 +848,7 @@ class Puzzle{
     if(this.busy||this.done||this.view.s.b[i])return;
     const cat=this.tray.sel==='cat';const s=this.view.s;if(this.tray.blocked()){const w=this.tray.sel==='cat'?'cats':'kittens',o=this.tray.sel==='cat'?'Kitten':'Cat';this.say(`You’re out of ${w}. Tap ${o} to switch.`);this.view.toast(`Out of ${w}`);return;}
     this.busy=true;const goal=this.def.goal;
-    const m=await playMove(this.view,i,cat,'ask',this.chooser);this.sync();
+    const m=await playMove(this.view,i,cat,'ask',this.chooser);if(m.aborted)return;this.sync();
     let safe=m.win;if(!safe){DEADLINE=Infinity;safe=!genMoves(m.s).some(x=>succ(x,goal))&&!sideForces(m.s,goal);}
     if(safe){await this.defendSuccess(m);this.busy=false;return;}
     this.wrong=true;await sleep(350*T);
@@ -868,7 +876,7 @@ class Puzzle{
     this.report(!this.wrong&&!this.usedSolve&&!this.hinted);this.def.onSolved&&this.def.onSolved(!this.usedSolve);this.view.toast('Stopped!');this.maybeAuto();
   }
   async solveDefend(){
-    if(this.busy)return;this.reset();this.busy=true;this.usedSolve=true;this.say('Working out a defence…');await sleep(30);
+    if(this.busy&&!this.view.cancelChoose)return;this.reset();this.busy=true;this.usedSolve=true;this.say('Working out a defence…');await sleep(30);
     let good=this.def.good;
     if(!good){const goal=this.def.goal;good=genMoves(this.start).filter(m=>m.win||(!genMoves(m.s).some(x=>succ(x,goal))&&!sideForces(m.s,goal)));this.def.good=good;}
     if(!good.length){this.say('No defence exists here: Gray’s attack can’t be stopped.');this.busy=false;return;}
@@ -877,7 +885,8 @@ class Puzzle{
   }
   async solve(){
     if(this.def&&this.def.mode==='defend')return this.solveDefend();
-    if(this.busy)return;this.busy=true;this.reset();this.busy=true;
+    // a pending line choice is abandoned by the reset below
+    if(this.busy&&!this.view.cancelChoose)return;this.busy=true;this.reset();this.busy=true;
     this.say('Working out the line…');await sleep(30);
     this.usedSolve=true;const goal=this.def.goal;
     for(let left=this.def.n;left>=1;left--){
@@ -938,7 +947,7 @@ const LESSONS=[
   intro:'Only two cats, but Gray’s kittens are all around them. Use them as anchors.',
   after:'d3 slides c3 into b3 for the pair b4–b3. Gray’s kittens on a5 and a2 sit behind it, so the boops that would break it are blocked. b5 and b2 both finish.'},
  {ch:'Shapes beat a cat',title:'Two threats, one pair',n:2,goal:'win',you:['B6','C2','E2','A1','B1'],them:['d3','c1','e1'],pool:[[1,2],[4,1]],
-  intro:'Gray holds a cat. A cat on f2 makes two threats at once. It’s a trap. Find the real win.',
+  intro:'Gray holds a cat. A cat on f2 makes two threats at once. It doesn’t work. Find the real win.',
   after:'f2 slides e2 into a pair with c2, threatening b2 and e2. But those are the two ends of one pair, and one Gray cat breaks a pair: a cat on b3 knocks c2 to d1. Your a1–b1 pair can’t help, since it’s stuck against the edge with Gray’s kitten on c1. c3 instead stacks on c2, pinned by that same kitten, and leaves four finishing squares.'},
  {ch:'Both sides',mode:'intro',title:'Shapes cut both ways',
   intro:'Gray builds shapes too, so learn to spot them a move early. And you don’t have to wait for cats: with kittens, the same shapes force graduations in the opening.'},
@@ -1179,7 +1188,7 @@ class Play{
     const cat=this.tray.sel==='cat';if(this.tray.blocked()){const w=this.tray.sel==='cat'?'cats':'kittens',o=this.tray.sel==='cat'?'Kitten':'Cat';this.say(`You’re out of ${w}. Tap ${o} to switch.`);this.view.toast(`Out of ${w}`);return;}
     this.busy=true;this.ebGen=(this.ebGen||0)+1;this.hist.push(clone(s));const g=this.gen;
     const before=clone(s);
-    const m=await playMove(this.view,i,cat,'ask',this.chooser);if(g!==this.gen)return;
+    const m=await playMove(this.view,i,cat,'ask',this.chooser);if(m.aborted||g!==this.gen)return;
     this.plyLog.push({who:this.pvp?before.turn:0,s:before,m});
     if(this.game.rated)this.assess(before,m);
     this.plies++;this.busy=false;this.next();
@@ -1323,7 +1332,7 @@ class Play{
 const SHAPES=[
  {id:'pair',group:'kit',name:'Open pair',vars:['xx','x./.x'],noCat:true,uni:'Wins anywhere both ends are on the bed, when Gray has no cat in hand.',
   why:'Kittens can’t boop cats, so Gray can only sit on one end. Extending a pair is self-backing, so the other end always finishes.'},
- {id:'far',group:'patch',name:'Far pairs',show:4,vars:['xx..x/....x', 'xx.../....x/....x', 'xx.../...../...xx', 'x..../.x.../...x./....x', 'xx.../...../....x/....x', 'xx./.../.../.x./..x', 'xx../..../..../..x./...x', 'xx.../...../...../...xx', 'xx.../...../...../...x./....x', 'xx.../...../...../....x/....x', 'xx/../../../xx', 'xx./.../.../.../.xx', 'xx../..../..../..../..xx', 'xx.../...../...../...../...xx'],
+ {id:'far',group:'patch',name:'Far pairs',show:4,avoid:{v:'xx/../xx',text:'Two empty squares between the pairs, not one. With one empty row between them, Gray’s cat dropped in that row touches both pairs and breaks them both: that layout never forces a win.'},vars:['xx..x/....x', 'xx.../....x/....x', 'xx.../...../...xx', 'x..../.x.../...x./....x', 'xx.../...../....x/....x', 'xx./.../.../.x./..x', 'xx../..../..../..x./...x', 'xx.../...../...../...xx', 'xx.../...../...../...x./....x', 'xx.../...../...../....x/....x', 'xx/../../../xx', 'xx./.../.../.../.xx', 'xx../..../..../..../..xx', 'xx.../...../...../...../...xx'],
   uni:'Any two open pairs, in any directions, with at least two empty squares between them: 248 of 248 such positions win.',
   why:'A placed piece only boops its 8 neighbours. If no square touches both pairs, whatever Gray does to one pair, the other finishes. Bookends are the tidy version; the rule works at any angle.'},
  {id:'staircase',group:'patch',name:'Staircase',vars:['xx./.xx'],
@@ -1339,7 +1348,7 @@ const SHAPES=[
  {id:'zigzag',group:'core',name:'Zigzag',vars:['x.x./.x.x'],uni:'Wins from every spot on an empty bed.',
   why:'Three diagonal links in a chain. Breaking one link from the side pushes cats into the lines of the others.'},
  {id:'y',group:'core',name:'Y',vars:['x.x/.x./.../.x.'],uni:'Wins from every spot on an empty bed.',
-  why:'A V on top and a stem cat across a gap. The gap matters: close it and the shape fails in a quarter of positions (see the traps).'},
+  why:'A V on top and a stem cat across a gap. The gap matters: close it and the shape fails in a quarter of positions.'},
  {id:'hook',group:'core',name:'Hook',vars:['x.x./..x./...x'],uni:'Wins from every spot on an empty bed.',
   why:'One hinge cat starts a column pair and a diagonal pair, and the cat across the top gap covers the hinge if Gray boops it.'},
  {id:'bent',group:'core',name:'Bent',vars:['x.../.xx./...x','x.../.xx./..../...x'],uni:'Both versions win from every spot on an empty bed.',
@@ -1350,12 +1359,6 @@ const SHAPES=[
  {id:'five',group:'five',name:'Five-cat repairs',vars:['xx../..../..xx/.x..','xx../.x.x/...x','x.x./.x../...x/x...','xx./.../.xx/x..'],
   uni:'Each wins from every spot on an empty bed. None contains a four-cat mate.',
   why:'Each adds one cat to a shape that fails somewhere and closes its weak spot. The last one starts from offset pairs that never force a win on their own.'},
- {id:'trap-stacked',group:'trap',name:'Stacked pairs',vars:['xx/../xx'],pct:0,
-  why:'Two pairs with one empty row between them. Gray’s cat dropped in that row touches both pairs and boops them both apart. It never forces a win on its own; leave two empty rows instead.'},
- {id:'trap-stack',group:'trap',name:'Gapless Y',vars:['x.x/.x./.x.'],pct:75,
-  why:'The Y without its gap. The stacked stem can be booped together with the V, so it fails in a quarter of positions.'},
- {id:'trap-offset',group:'trap',name:'Offset pairs',vars:['xx./.../.xx'],pct:0,
-  why:'Two pairs one row apart and staggered. Never a forced win on its own, though one extra cat fixes it (see five-cat repairs).'}
 ];
 function parseVar(v){const out=[];v.split('/').forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch!=='.')out.push([r,c,ch]);}));return out;}
 function tfPts(pts,t){let q=pts.map(([r,c,ch])=>{let a=r,b=c;if(t&1)[a,b]=[b,a];if(t&2)a=-a;if(t&4)b=-b;return [a,b,ch];});
@@ -1368,7 +1371,7 @@ function shapeIn(b,S,kit){ // any orientation of S present? x = your cat (or any
     let ok=true;for(const [a,c,ch] of tf.pts){const v=b[(a+dr)*6+c+dc];if(ch==='x'?(kit?v<=0:v!==2):v>=0){ok=false;break;}}
     if(ok)return true;}
   return false;}
-function shapesFormed(before,after,kit){return SHAPES.filter(S=>S.group!=='trap'&&!(S.noCat&&(kit||after.pool[1][1]>0))&&shapeIn(after.b,S,kit)&&!shapeIn(before.b,S,kit));}
+function shapesFormed(before,after,kit){return SHAPES.filter(S=>!(S.noCat&&(kit||after.pool[1][1]>0))&&shapeIn(after.b,S,kit)&&!shapeIn(before.b,S,kit));}
 function rint(n){return Math.floor(Math.random()*n);}
 function mirror(s){const t=clone(s);for(let i=0;i<36;i++)t.b[i]=-s.b[i];t.pool=[s.pool[1].slice(),s.pool[0].slice()];t.turn=1-s.turn;if(s.winner>=0)t.winner=1-s.winner;return t;}
 // Side to move can force success within 2 of its own moves?
@@ -1389,7 +1392,7 @@ function shapePosition(S,v,kit){const goal=kit?'line':'win';
     const gc=(S.noCat||kit)?0:1;s.pool=kit?[[8-mc,0],[8-gk,0]]:[[8-mc-1,1],[8-gk-gc,gc]];
     if(hasAnyLine(s))continue;
     const isMate=genMoves(s).every(r=>!r.win&&genMoves(r.s).some(m=>succ(m,goal)));
-    if(isMate===(S.group!=='trap'))return s;}
+    if(isMate)return s;}
   return null;}
 // Drill: one move builds the shape, and that move forces success. kit = kitten phase (goal: graduation)
 function shapeDrill(ids,kit){
@@ -1438,7 +1441,7 @@ let SP=loadSP();function saveSP(){try{localStorage.setItem(SP_KEY,JSON.stringify
 // Unlock order follows how often each shape is one move away in real games (engine self-play study);
 // the square is easy but almost never comes up, so it comes last
 const CURRIC=['pair','y','bent','hook','patched','far','staircase','anchored','bookends','zigzag','five','square'];
-const USE_ORDER=[...CURRIC,'trap-stacked','trap-stack','trap-offset'];
+const USE_ORDER=[...CURRIC];
 function byUse(list){return [...list].sort((a,b)=>USE_ORDER.indexOf(a.id)-USE_ORDER.indexOf(b.id));}
 const USEFUL={far:0.65,staircase:0.55,patched:0.7,pair:0.6,y:1,bent:0.9,hook:0.85,anchored:0.6,bookends:0.5,zigzag:0.45,five:0.35,square:0.15};
 function recRate(id){const r=(SP.stats[id]||{}).rec||[];return r.length?r.reduce((a,b)=>a+b,0)/r.length:null;}
@@ -1469,16 +1472,16 @@ const GROUPS=[
  {g:'core',title:'Four-cat mates',text:'Once Gray holds a cat, no two- or three-cat shape is safe on an empty bed. These are the nine four-cat shapes (six families) that win from every position.'},
  {g:'anch',title:'Anchored threes',text:'Gray’s pieces can help you. With two Gray kittens in the right places, three cats are enough.'},
  {g:'five',title:'Five-cat repairs',text:'28 five-cat shapes win everywhere without containing a four-cat mate. These four show the idea.'},
- {g:'trap',title:'Traps',text:'Shapes that look like mates but aren’t. Try them to see Gray’s escape.'}
+
 ];
 let shapePuzzle=null,shapeCurrent=null,shapeGen=0,shapeBtns={},shapeKit=false;
 function buildShapesTab(){
   const lib=document.getElementById('shape-lib');let html='';
   for(const G of GROUPS){html+=`<h3 class="grp">${G.title}</h3><p class="grp-text">${G.text}</p><div class="cards">`;
     for(const S of byUse(SHAPES.filter(x=>x.group===G.g))){
-      const stat=S.group==='trap'?`Forces a win from ${S.pct}% of positions.`:`${S.uni} ${finishCount(S)} finishing squares${S.vars.length>1?' (first version)':''} when Gray doesn’t interfere.`;
-      html+=`<article class="shape-card"><div class="minis">${S.vars.slice(0,S.show||S.vars.length).map(miniSVG).join('')}${S.show&&S.vars.length>S.show?`<span class="more">+${S.vars.length-S.show} more</span>`:''}</div><h4>${S.name}</h4><p class="stat">${stat}</p><p>${S.why}</p>
-        ${S.group!=='trap'?`<p class="prog" data-prog="${S.id}">${progText(S.id)}</p>`:''}<div class="card-acts"><button class="btn small" data-try="${S.id}">Show on the board</button>${S.group!=='trap'?`<button class="btn small ghost" data-drillshape="${S.id}">Practise in Drills</button>`:''}</div></article>`;}
+      const stat=`${S.uni} ${finishCount(S)} finishing squares${S.vars.length>1?' (first version)':''} when Gray doesn’t interfere.`;
+      html+=`<article class="shape-card"><div class="minis">${S.vars.slice(0,S.show||S.vars.length).map(miniSVG).join('')}${S.show&&S.vars.length>S.show?`<span class="more">+${S.vars.length-S.show} more</span>`:''}</div><h4>${S.name}</h4><p class="stat">${stat}</p><p>${S.why}</p>${S.avoid?`<div class="avoid">${miniSVG(S.avoid.v)}<p><b>Avoid:</b> ${S.avoid.text}</p></div>`:''}
+        ${`<p class="prog" data-prog="${S.id}">${progText(S.id)}</p>`}<div class="card-acts"><button class="btn small" data-try="${S.id}">Show on the board</button>${`<button class="btn small ghost" data-drillshape="${S.id}">Practise in Drills</button>`}</div></article>`;}
     html+='</div>';}
   lib.innerHTML=html;
   const ch=document.getElementById('shape-chooser');
@@ -1501,7 +1504,7 @@ function buildShapesTab(){
   setShapeKit(false);tryShape(SHAPES.find(x=>x.id==='y'));
 }
 function practiseShape(id){
-  const S=SHAPES.find(x=>x.id===id);if(!S||S.group==='trap')return;
+  const S=SHAPES.find(x=>x.id===id);if(!S)return;
   SP.auto=false;SP.sel=[id];if(S.noCat)SP.kit=false;else if(typeof shapeKit!=='undefined')SP.kit=shapeKit;saveSP();
   drillKind='shapes';const first=!drill;showTab('drills');if(!first)newDrill();renderShapeProgress();window.scrollTo(0,0);}
 function setShapeKit(k){shapeKit=k;document.querySelectorAll('[data-ph]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.ph==='kit')===k));
@@ -1511,16 +1514,16 @@ let shapeState=null;
 function tryShape(S){
   const g=++shapeGen;shapeCurrent=S;const P=shapePuzzle,kit=shapeKit,goal=kit?'line':'win';
   document.querySelectorAll('[data-sh]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sh===S.id));
-  if(shapeBtns.practise)shapeBtns.practise.hidden=S.group==='trap';
+  if(shapeBtns.practise)shapeBtns.practise.hidden=false;
   const cur=document.querySelector(`[data-sh="${S.id}"]`),chs=document.getElementById('shape-chooser');
   if(cur&&chs){const l=cur.offsetLeft-chs.offsetLeft;if(l<chs.scrollLeft||l+cur.offsetWidth>chs.scrollLeft+chs.clientWidth)chs.scrollLeft=l-16;}
   const s=shapePosition(S,null,kit);if(!s)return;
   const shapeCells=[];for(let i=0;i<36;i++)if(s.b[i]>0)shapeCells.push(i);
   shapeState={g,S,s,kit,goal,shapeCells,r:null,phase:'study'};
-  document.getElementById('shape-now').innerHTML=`${S.name}${S.group==='trap'?' <span class="trap-tag">trap</span>':''}<span class="sub">${kit?'Kittens only. Gray to move.':'Gray to move. You have one more cat in hand.'}</span>`;
+  document.getElementById('shape-now').innerHTML=`${S.name}<span class="sub">${kit?'Kittens only. Gray to move.':'Gray to move. You have one more cat in hand.'}</span>`;
   showShapeStudy();
   shapeBtns.go.onclick=()=>{if(shapeState.g!==g||shapeState.phase!=='study')return;
-    const r=S.group==='trap'?genMoves(s).find(x=>x.win||!genMoves(x.s).some(m=>succ(m,goal))):stubbornReply(s,goal).r;
+    const r=stubbornReply(s,goal).r;
     shapeGrayMove(r);};
 }
 function showShapeStudy(){
@@ -1539,7 +1542,7 @@ async function shapeGrayMove(r){
   const ghosts=st.shapeCells.map(i=>[i,'ghost']);ghosts.push([r.cell,'last']);
   const left=new Set(genMoves(P.view.s).filter(m=>succ(m,goal)).map(m=>m.cell)).size;
   if(!left){st.phase='done';P.busy=false;ghosts.forEach(([i,c])=>P.view.mark(i,c));shapePhase(false);shapeBtns.solve.hidden=true;shapePuzzle.root.querySelector('[data-a=hint]').hidden=true;
-    P.say(`Gray places a ${pieceWord(r.cat)} on ${nm(r.cell)}. Dashed rings show where your shape was. No ${st.kit?'graduating':'finishing'} square is left${S.group==='trap'?', which is why this one is a trap':''}. Press Reset to try another move for Gray.`);return;}
+    P.say(`Gray places a ${pieceWord(r.cat)} on ${nm(r.cell)}. Dashed rings show where your shape was. No ${st.kit?'graduating':'finishing'} square is left. Press Reset to try another move for Gray.`);return;}
   st.phase='solve';P.load({s:clone(P.view.s),n:1,goal,after:S.why,marks:ghosts});shapePhase(false);
   P.say(`Gray placed a ${pieceWord(r.cat)} on ${nm(r.cell)}. Dashed rings show where your shape was. ${left===1?'One square still works':left+' squares still work'}: find one.`);}
 function shapeTap(i){
@@ -1703,7 +1706,7 @@ const TUT=[
   after:'Gray’s kitten slid from d4 to e4. Booping works on your own pieces too, so watch where yours go.'},
  {title:'Boop several at once',you:['c4','e3'],them:['d4','c2'],pool:[[6,0],[6,0]],target:'d3',piece:'kit',
   text:'One placement can boop every neighbour at once, yours and Gray’s alike. Place a kitten on d3 and watch all four pieces move.',
-  after:'Each piece moved one square straight away from d3: your c4 and e3, and Gray’s d4 and c2. Diagonal neighbours slide diagonally.'},
+  after:'Each piece moved one square straight away from d3: your c4 and e3, and Gray’s d4 and c2. Diagonal neighbours slide diagonally. If a boop slides three of your pieces into a row, that line counts too.'},
  {title:'Blocked boops',you:[],them:['d4','e4'],pool:[[8,0],[6,0]],target:'c4',piece:'kit',
   text:'Place a kitten on c4 again. This time there’s something behind Gray’s kitten.',
   after:'Nothing moved. A piece only gets booped if the square behind it is empty. There are no chain pushes.'},
@@ -1718,7 +1721,7 @@ const TUT=[
   after:'Cats boop kittens and cats alike. That’s what makes them strong.'},
  {title:'Graduate a line',you:['c3','d3'],them:['b5','f5'],pool:[[6,0],[6,0]],target:'e3',piece:'kit',
   text:'Three of your pieces in a row, in any direction, graduate. Place a kitten on e3 to finish c3–d3–e3.',
-  after:'The three kittens left the bed and came back as three cats in your hand. Cats are what win games.'},
+  after:'The three kittens left the bed and came back as three cats in your hand. Cats are what win games. Lines only count for the player who just moved: if your boop lines up three of Gray’s pieces, they graduate at the end of Gray’s next turn, if they’re still in a row.'},
  {title:'Mixed lines',you:['C3','d3'],them:['b5','f5'],pool:[[6,0],[6,0]],target:'e3',piece:'kit',
   text:'A line can mix cats and kittens. Your cat on c3 and kitten on d3 need one more. Place a kitten on e3.',
   after:'It graduated anyway. Each kitten came back as a cat, and the cat simply came back too, so you gained three cats in hand. Only three cats in a row wins, though; a mixed line just graduates.'},
@@ -1727,7 +1730,10 @@ const TUT=[
   after:'Only one line graduates; you pick which. Here both lines share e3, so graduating one breaks the other. When two lines don’t share a piece, the leftover line stays on the bed and graduates at the end of your next turn if it’s still intact. With four in a row, you choose which three go.'},
  {title:'Win with cats',you:['C3','D3'],them:['b5','f5'],pool:[[5,1],[6,0]],target:'e3',piece:'cat',
   text:'Three cats in a row wins the game. Place your cat on e3.',
-  after:'That’s a win. There’s one other way to win: have all 8 of your pieces on the bed, all of them cats.'},
+  after:'That’s a win. There’s one more way to win, coming up next.'},
+ {title:'Eight cats on the bed',you:['A6','C6','E6','A4','C4','E4','A2'],them:['b5','f5'],pool:[[0,1],[6,0]],target:'e2',piece:'cat',
+  text:'The other way to win: get all 8 of your pieces onto the bed, every one of them a cat. Seven are out already. Place your last cat on e2.',
+  after:'All 8 cats on the bed wins, even without three in a row. It’s rarer, but it happens: a player with lots of cats can win this way while the other is busy blocking lines.'},
  {title:'All 8 on the bed',you:['a6','c6','e6','b4','d4','f4','A2'],them:['c2','f1'],pool:[[1,0],[6,0]],target:'e1',piece:'kit',
   text:'Your last kitten is in your hand. When all 8 of your pieces are on the bed and no line formed, you must take one back. Place it on e1, then tap a piece to take back.',
   after:'A kitten you take back comes home as a cat; a cat just comes home. It’s a slow way to earn cats, and it means you never run out of moves.'},
@@ -1769,7 +1775,7 @@ class Tutorial{
     if(S.piece&&(S.piece==='cat')!==cat){this.view.toast(S.piece==='cat'?'Tap Cat first':'Use a kitten');return;}
     if(this.tray.blocked())return;
     this.busy=true;this.view.clearMarks();
-    const m=await playMove(this.view,i,cat,'ask',this.q('.chooser'));this.sync();
+    const m=await playMove(this.view,i,cat,'ask',this.q('.chooser'));if(m.aborted)return;this.sync();
     this.done=true;this.busy=false;const a=this.q('.tut-after');a.textContent=S.after;a.hidden=false;
     this.q('[data-t=again]').hidden=false;
     this.view.toast(m.win?'You win!':m.opt&&m.opt.kind==='line'?'Graduated!':'Nice');}
@@ -1836,6 +1842,7 @@ function setLessonMenu(open){lessonNav.hidden=!open;const b=document.getElementB
   document.querySelector('#patterns .lesson-head').hidden=open;document.getElementById('lesson-app').classList.toggle('menu-open',open);document.querySelector('#patterns .lesson-foot').hidden=open;}
 
 function openLesson(i){
+  if(lesson&&lesson.view.cancelChoose)lesson.view.cancelChoose();
   curLesson=i;const L=LESSONS[i];renderLessonNav(i);
   const intro=L.mode==='intro';document.getElementById('lesson-app').hidden=intro;
   if(intro){document.getElementById('lesson-title').textContent=L.title;document.getElementById('lesson-intro').textContent=L.intro;
