@@ -277,6 +277,37 @@ ul.legend .lg{margin:0}
 .lr-title{flex:1}
 .lr-tag{flex:none;font:600 12px var(--display);color:var(--muted)}
 #lesson-app.menu-open{display:none}
+.minis .more{align-self:center;font:600 12px var(--display);color:var(--muted)}
+.an-dock{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:6px 12px;margin-top:12px}
+.cmp{margin:6px 0 8px}
+.cmp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted);margin-bottom:4px}
+.cmp-h b{color:var(--ink)}
+.cmp-delta{font:700 14px var(--display);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.cmp-delta.bad{background:var(--danger);color:#fff}.cmp-delta.good{background:#2E8B57;color:#fff}
+.cmp-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3.2em;align-items:center;gap:8px;padding:5px 0}
+.cmp-lbl{display:flex;align-items:center;gap:6px;min-width:0}
+.cmp-lbl .tray-ic{width:22px;height:22px;flex:none}.cmp-lbl .tray-ic.kit{width:17px}
+.cmp-lbl span{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px;line-height:1.2}
+.cmp-lbl em{font-style:normal;font-size:12px;color:var(--muted)}
+.cmp-lbl small{flex-basis:100%;font-size:11.5px;color:var(--muted)}
+.cmp-bar{height:10px;border-radius:999px;background:var(--rule);overflow:hidden}
+.cmp-bar i{display:block;height:100%;border-radius:999px}
+.cmp-row.best .cmp-bar i{background:var(--gold)}.cmp-row.played .cmp-bar i{background:var(--danger)}.cmp-row.played.best .cmp-bar i{background:#2E8B57}
+.cmp-pc{text-align:right;font:700 15px var(--display)}
+.an-nav{display:flex;align-items:center;gap:6px;margin:6px 0}
+.an-nav{gap:4px}
+.an-nav .btn{margin:0;min-width:0;flex:1;padding:6px 0;display:grid;place-items:center}
+.an-nav .btn.key{border-color:var(--gold)}
+.an-nav .btn:disabled{opacity:.35}
+.an-pos{flex:1.4!important}
+.an-pos.is-key{color:var(--me-edge)}
+.an-pos{flex:1;text-align:center;font:600 14px var(--display)}
+.an-info p{margin:6px 0;font-size:15px}
+.an-good{color:#2E8B57;font-weight:700}
+.an-concept{background:var(--bg);border-radius:10px;padding:8px 10px}
+.an-concept .tag{display:inline-block;font:700 12px var(--display);border-radius:6px;padding:1px 6px;margin-right:6px;background:var(--quilt);color:#fff}
+.an-concept .tag.att{background:var(--gold);color:#1C2442}.an-concept .tag.def{background:var(--danger)}
+.an-sub{color:var(--muted);font-size:14px;margin:10px 0 4px}
 .foot{color:var(--muted);font-size:13px;margin-top:30px;max-width:70ch}
 </style>
 </head>
@@ -906,9 +937,9 @@ const LESSONS=[
  {ch:'Shapes beat a cat',title:'Gray’s pieces are walls',n:2,goal:'win',you:['B4','a3','C3'],them:['a5','a2','d2'],pool:[[3,2],[4,1]],shape:'anchored',
   intro:'Only two cats, but Gray’s kittens are all around them. Use them as anchors.',
   after:'d3 slides c3 into b3 for the pair b4–b3. Gray’s kittens on a5 and a2 sit behind it, so the boops that would break it are blocked. b5 and b2 both finish.'},
- {ch:'Shapes beat a cat',title:'The close-pairs trap',n:2,goal:'win',you:['B6','C2','E2','A1','B1'],them:['d3','c1','e1'],pool:[[1,2],[4,1]],
-  intro:'Gray holds a cat. A cat on f2 looks great: two threats at once. It’s a trap. Find the real win.',
-  after:'f2 makes pairs a1–b1 and c2–d2, but they’re too close: Gray’s cat on b3 knocks c2 to d1 and both threats are gone. c3 stacks on c2, pinned by Gray’s own c1 kitten, and leaves four finishing squares.'},
+ {ch:'Shapes beat a cat',title:'Two threats, one pair',n:2,goal:'win',you:['B6','C2','E2','A1','B1'],them:['d3','c1','e1'],pool:[[1,2],[4,1]],
+  intro:'Gray holds a cat. A cat on f2 makes two threats at once. It’s a trap. Find the real win.',
+  after:'f2 slides e2 into a pair with c2, threatening b2 and e2. But those are the two ends of one pair, and one Gray cat breaks a pair: a cat on b3 knocks c2 to d1. Your a1–b1 pair can’t help, since it’s stuck against the edge with Gray’s kitten on c1. c3 instead stacks on c2, pinned by that same kitten, and leaves four finishing squares.'},
  {ch:'Both sides',mode:'intro',title:'Shapes cut both ways',
   intro:'Gray builds shapes too, so learn to spot them a move early. And you don’t have to wait for cats: with kittens, the same shapes force graduations in the opening.'},
  {ch:'Both sides',title:'Plug the hole',mode:'defend',goal:'win',you:['c6','d6','a4','c4','d4'],them:['A6','B6','A5','C5','e2'],pool:[[2,1],[1,2]],threat:['d5'],shape:'square',
@@ -1049,7 +1080,7 @@ class Play{
       this.ask('Leaving a rated game counts as a loss. Start a new game anyway?','Leave game',()=>{this.recordResult(0,true);this.levelSel.value=wanted;this.newGame(false,true);});
       return;
     }
-    this.gen++;this.busy=false;this.hist=[];this.plies=0;this.chooser.innerHTML='';this.plyLog=[];this.reviewing=false;
+    this.gen++;this.busy=false;this.hist=[];this.plies=0;this.chooser.innerHTML='';this.plyLog=[];this.reviewing=false;this.an=null;{const dk=this.root.querySelector('.an-dock');if(dk)dk.remove();this.root.querySelector('.tray').hidden=false;}
     if(this.reviewBtn){this.reviewBtn.hidden=true;this.reviewBox.hidden=true;}
     const ad=this.adaptive;
     this.root.querySelector('.first-wrap').hidden=ad;const pv=this.pvp;this.root.querySelector('.coach-wrap').hidden=ad||pv;this.root.querySelector('.evalbar-wrap').hidden=ad||pv;
@@ -1103,7 +1134,7 @@ class Play{
     const setBar=(pYou,txt)=>{const pct=Math.round(pYou*100);this.ebBox.querySelector('.eb-fill').style.width=pct+'%';
       this.ebBox.querySelector('.eb-you').textContent=`You ${pct}%`;this.ebBox.querySelector('.eb-gray').textContent=`Gray ${100-pct}%`;
       this.ebBox.setAttribute('aria-label',`Engine estimate: you ${pct}%, Gray ${100-pct}%`);this.ebDepth.textContent=txt;};
-    const toYou=v=>{const pm=Math.abs(v)>WIN/2?(v>0?0.99:0.01):winProb(v);return st.turn===0?pm:1-pm;};
+    const toYou=v=>{const pm=vToP(v);return st.turn===0?pm:1-pm;};
     setTimeout(()=>{if(g!==this.ebGen)return;
       if(st.winner>=0){setBar(st.winner===0?1:0,'Game over');return;}
       const ms=genMoves(st);if(ms.some(m=>m.win)){setBar(st.turn===0?0.99:0.01,'A win is available right now');return;}
@@ -1123,7 +1154,7 @@ class Play{
     },40);}
   async next(){
     const s=this.view.s;this.sync();this.updateEval();
-    if(!this.pvp&&(s.winner>=0||this.plies>=240)&&this.plyLog.some(p=>p.who===0)&&!this.reviewing)this.reviewBtn.hidden=false;
+    if((s.winner>=0||this.plies>=240)&&this.plyLog.length&&!this.reviewing)this.reviewBtn.hidden=false;
     if(this.pvp){this.coachBox.hidden=true;this.ebBox.hidden=true;this.ebDepth.hidden=true;
       if(s.winner>=0){const w=s.winner===0?'Orange':'Gray';this.view.toast(`${w} wins!`);this.say(`${w} wins! Press New game for a rematch.`);return;}
       if(this.plies>=240){this.say('Draw: the bed got too crowded for anyone to finish.');return;}
@@ -1155,22 +1186,89 @@ class Play{
   }
   async review(){
     if(this.busy||this.reviewing)return;this.reviewing=true;this.reviewBtn.hidden=true;const g=this.gen;
-    const box=this.reviewBox;box.hidden=false;box.innerHTML='<h3>Game review</h3><p class="rv-prog">Checking your moves…</p>';
-    const final=clone(this.view.s);
-    const moments=await analyzeGame(this.plyLog,(n,t)=>{if(g===this.gen)box.querySelector('.rv-prog').textContent=`Checking your moves… ${n} of ${t}`;});
+    const box=this.reviewBox;box.hidden=false;box.innerHTML='<h3>Game review</h3><p class="rv-prog">Analysing the game…</p>';
+    const final=clone(this.view.s);const plies=this.plyLog.slice();const pvp=this.pvp;
+    const {moments,per}=await analyzeGame(plies,(n,t)=>{if(g===this.gen)box.querySelector('.rv-prog').textContent=`Analysing move ${n} of ${t}…`;});
     if(g!==this.gen)return;
-    let added=0;for(const mo of moments){if(mo.kind==='swing')continue;const note=momentText(mo);
-      if(deckAdd({s:mo.s,kind:mo.kind==='missed-win'||mo.kind==='missed-force'?'attack':'defend',n:mo.kind==='missed-win'?1:2,note}))added++;}
-    if(!moments.length){box.innerHTML='<h3>Game review</h3><p>No missed wins, no moves that let Gray force a win, and no big swings in the engine’s evaluation. Gray simply outplayed you slowly here; try a few rated games at a lower level.</p>';return;}
-    box.innerHTML=`<h3>Game review</h3><p>${moments.length} moment${moments.length>1?'s':''} to look at. Tap one to see the position: gold rings are moves that worked or that the engine preferred, the red ring is what you played. Turning points are judgement calls from the engine looking a few moves ahead, not proven wins.</p>`+
-      moments.map((mo,j)=>`<button class="moment" data-mo="${j}"><span class="tag ${mo.kind==='swing'?'swg':mo.kind.startsWith('missed')?'att':'def'}">${mo.kind==='swing'?(mo.sub==='swing'?'Turning point':'Graduation'):mo.kind.startsWith('missed')?(mo.kind==='missed-win'?'Missed win':'Missed forced win'):'Defence'}</span>${momentText(mo)}</button>`).join('')+
-      `<p>${moments.some(m=>m.kind!=='swing')?(added?`Added ${added} to My mistakes in Drills.`:'The missed wins and defences are already in My mistakes.'):'Turning points aren’t added to My mistakes, because they’re judgement calls rather than proven answers.'}</p><div class="actions"><button class="btn small" data-rv="drill">Practise them</button><button class="btn small ghost" data-rv="final">Back to final position</button></div>`;
-    box.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{const mo=moments[+b.dataset.mo];
-      box.querySelectorAll('[data-mo]').forEach(x=>x.setAttribute('aria-current',x===b));
-      this.view.setState(mo.s);this.sync();this.updateEval(mo.s);mo.squares.forEach(c=>this.view.mark(c,'m-win'));(mo.danger||[]).forEach(c=>this.view.mark(c,'m-danger'));this.view.mark(mo.played,'played');
-      this.say(momentText(mo));});
-    box.querySelector('[data-rv=final]').onclick=()=>{box.querySelectorAll('[data-mo]').forEach(x=>x.setAttribute('aria-current',false));this.view.setState(final);this.sync();this.updateEval(final);this.say('Final position.');};
-    box.querySelector('[data-rv=drill]').onclick=()=>{drillKind='deck';if(drill){showTab('drills');newDrill();}else showTab('drills');window.scrollTo(0,0);};
+    let added=0;if(!pvp)for(const mo of moments){if(mo.kind==='swing')continue;
+      if(deckAdd({s:mo.s,kind:mo.kind==='missed-win'||mo.kind==='missed-force'?'attack':'defend',n:mo.kind==='missed-win'?1:2,note:momentText(mo)}))added++;}
+    const tagOf=mo=>mo.kind==='swing'?mo.tag:mo.kind==='missed-win'?'Missed win':mo.kind==='missed-force'?'Missed forced win':'Defence';
+    const clsOf=mo=>mo.kind==='swing'?'swg':mo.kind.startsWith('missed')?'att':'def';
+    this.an={plies,per,moments:pvp?[]:moments,final,k:0,pvp,concepts:{}};
+    box.innerHTML=`<h3>Game review</h3>
+      <div class="an-nav"><button class="btn small ghost" data-an="first" aria-label="Start"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M13 6l-5 6 5 6M20 6l-5 6 5 6"/></svg></button><button class="btn small ghost key" data-an="pkey" aria-label="Previous key moment"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14M17 6l-6 6 6 6"/></svg></button><button class="btn small ghost" data-an="prev" aria-label="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <span class="an-pos"></span><button class="btn small ghost" data-an="next" aria-label="Forward"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="btn small ghost key" data-an="nkey" aria-label="Next key moment"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 5v14M7 6l6 6-6 6"/></svg></button><button class="btn small ghost" data-an="last" aria-label="End"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M11 6l5 6-5 6M4 6l5 6-5 6"/></svg></button></div>
+      <div class="an-info"></div>
+      ${this.an.moments.length?`<p class="an-sub">Key moments (tap to jump):</p>`+this.an.moments.map((mo,j)=>`<button class="moment" data-mo="${j}"><span class="tag ${clsOf(mo)}">${tagOf(mo)}</span>${momentText(mo)}</button>`).join(''):`<p class="an-sub">${pvp?'Step through the game to see the engine’s view of every move.':'No key moments: no missed wins, no allowed wins and no big swings. Step through to see the engine’s view of each move.'}</p>`}
+      ${!pvp&&moments.some(m=>m.kind!=='swing')?`<p class="an-sub">${added?`Added ${added} to My mistakes in Drills.`:'The missed wins and defences are already in My mistakes.'}</p>`:''}
+      <div class="actions">${!pvp&&moments.some(m=>m.kind!=='swing')?'<button class="btn small" data-rv="drill">Practise them</button>':''}</div>`;
+    box.querySelector('[data-an=first]').onclick=()=>this.anGo(0);
+    box.querySelector('[data-an=prev]').onclick=()=>this.anGo(this.an.k-1);
+    box.querySelector('[data-an=next]').onclick=()=>this.anGo(this.an.k+1,true);
+    box.querySelector('[data-an=last]').onclick=()=>this.anGo(plies.length);
+    // key turns: the review's key moments, or (with none, e.g. pass-and-play) any move that cost a clear swing
+    const keys=this.an.moments.length?[...new Set(this.an.moments.map(m=>m.ply))]:per.map((e,i)=>e&&e.best&&mkey(e.best)!==mkey(plies[i].m)&&Math.abs(e.bestV)<WIN/2&&Math.abs(e.playedV)<WIN/2&&e.bestV-e.playedV>=35?i:-1).filter(i=>i>=0);
+    this.an.keys=keys.sort((a,b)=>a-b);
+    box.querySelector('[data-an=pkey]').onclick=()=>{const t=[...this.an.keys].reverse().find(i=>i<this.an.k);if(t!=null)this.anGo(t);};
+    box.querySelector('[data-an=nkey]').onclick=()=>{const t=this.an.keys.find(i=>i>this.an.k);if(t!=null)this.anGo(t);};
+    box.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>{this.anGo(this.an.moments[+b.dataset.mo].ply);box.scrollIntoView({block:'nearest'});});
+    const dr=box.querySelector('[data-rv=drill]');if(dr)dr.onclick=()=>{drillKind='deck';if(drill){showTab('drills');newDrill();}else showTab('drills');window.scrollTo(0,0);};
+    if(!this.anKeys){this.anKeys=e=>{if(!this.an||!this.reviewing||document.querySelector('[role=tab][aria-selected=true]').dataset.tab!=='play')return;
+        if(e.key==='ArrowRight'){this.anGo(this.an.k+1,true);e.preventDefault();}else if(e.key==='ArrowLeft'){this.anGo(this.an.k-1);e.preventDefault();}};
+      addEventListener('keydown',this.anKeys);}
+    // keep the step controls and the move notes right under the board
+    let dock=this.root.querySelector('.an-dock');if(!dock){dock=document.createElement('div');dock.className='an-dock';this.root.querySelector('.tray').after(dock);}
+    dock.innerHTML='';dock.append(box.querySelector('.an-nav'),box.querySelector('.an-info'));this.root.querySelector('.tray').hidden=true;
+    this.anGo(this.an.moments.length?this.an.moments[0].ply:0);
+  }
+  anBar(pO,caption){this.ebBox.hidden=false;this.ebDepth.hidden=false;this.ebGen=(this.ebGen||0)+1;const pct=Math.round(pO*100);
+    this.ebBox.querySelector('.eb-fill').style.width=pct+'%';this.ebBox.querySelector('.eb-you').textContent=`${this.an.pvp?'Orange':'You'} ${pct}%`;
+    this.ebBox.querySelector('.eb-gray').textContent=`Gray ${100-pct}%`;this.ebDepth.textContent=caption;}
+  async anGo(k,animate){
+    const A=this.an;if(!A||this.anBusy)return;const N=A.plies.length;k=Math.max(0,Math.min(N,k));
+    this.coachBox.hidden=true;
+    const prev=A.k;A.k=k;
+    if(animate&&k===prev+1&&prev<N){this.anBusy=true;const p=A.plies[prev];this.view.setState(p.s);this.sync();
+      await playMove(this.view,p.m.cell,p.m.cat,p.m.opt);this.anBusy=false;}
+    const st=k<N?A.plies[k].s:A.final;this.view.setState(st);this.sync();
+    const box=this.reviewBox,orange=A.pvp?'Orange':'You';
+    this.root.querySelector('.an-pos').textContent=k<N?`${k+1} / ${N}`:'End';
+    const pk=this.root.querySelector('[data-an=pkey]'),nk=this.root.querySelector('[data-an=nkey]');
+    if(pk){pk.disabled=!A.keys.some(i=>i<k);nk.disabled=!A.keys.some(i=>i>k);const isKey=A.keys.includes(k);this.root.querySelector('.an-pos').classList.toggle('is-key',isKey);}
+    box.querySelectorAll('[data-mo]').forEach(b=>b.setAttribute('aria-current',A.moments[+b.dataset.mo].ply===k));
+    const info=this.root.querySelector('.an-info');
+    if(k===N){const w=st.winner;this.anBar(w===0?1:w===1?0:0.5,'Game over');
+      info.innerHTML=`<p>${w===0?`${orange} won.`:w===1?'Gray won.':'Draw.'} Step back to see how it happened.</p>`;this.say('Final position.');return;}
+    const p=A.plies[k],ev=A.per[k],mover=p.s.turn===0?orange:'Gray',me=p.s.turn;
+    const toO=v=>me===0?vToP(v):1-vToP(v);
+    const bv=ev.barV!=null?ev.barV:ev.bestV,lossV=ev.bestV-ev.playedV;
+    const moverAfter=Math.abs(ev.playedV)>WIN/2?ev.playedV:bv-lossV;
+    const pBest=toO(bv),pPlayed=toO(moverAfter);
+    this.anBar(pBest,`Engine estimate before this move, looking ${Math.max(ev.depth,1)} moves ahead`);
+    const lossPts=Math.round(100*(vToP(bv)-vToP(moverAfter)));
+    const same=mkey(ev.best)===mkey(p.m);
+    const M=m=>`a ${m.cat?'cat':'kitten'} on ${nm(m.cell)}${m.opt&&m.opt.kind==='line'?` (graduating ${m.opt.cells.map(nm).join('–')})`:m.opt&&m.opt.kind==='one'?` (taking back ${nm(m.opt.cells[0])})`:''}`;
+    // visual comparison: the mover's chances after the move played vs after the engine's best
+    const icon=(m)=>`<svg viewBox="0 0 100 100" class="tray-ic ${me===0?'me':'them'} ${m.cat?'cat':'kit'}"><use href="#head"/><use href="#face-${m.cat?'cat':'kit'}"/></svg>`;
+    const note=m=>m.opt&&m.opt.kind==='line'?`<small>graduates ${m.opt.cells.map(nm).join('–')}</small>`:m.opt&&m.opt.kind==='one'?`<small>takes back ${nm(m.opt.cells[0])}</small>`:'';
+    const row=(m,pc,cls,lab)=>`<div class="cmp-row ${cls}"><span class="cmp-lbl">${icon(m)}<span><b>${nm(m.cell)}</b> <em>${lab}</em>${note(m)}</span></span><span class="cmp-bar"><i style="width:${pc}%"></i></span><b class="cmp-pc">${pc}%</b></div>`;
+    const mb=Math.round(100*vToP(bv)),mp=Math.round(100*vToP(moverAfter));
+    const whose=me===0?(A.pvp?'Orange’s':'Your'):'Gray’s';
+    let html=`<div class="cmp"><div class="cmp-h"><span><b>${mover}</b> to move. ${whose} chances after:</span>${same||lossPts<=1?`<span class="cmp-delta good">${same?'✓ Top move':'≈ Top move'}</span>`:`<span class="cmp-delta bad">−${lossPts}</span>`}</div>`+
+      (same?row(p.m,mp,'played best','played, engine’s best'):row(ev.best,mb,'best','engine’s best')+row(p.m,mp,'played','played'))+`</div>`;
+    if(!(same||lossPts<=1)){
+      // plain-English concepts for your own moves (and for both players in pass-and-play)
+      if(me===0||A.pvp){const ck=A.concepts[k]||(A.concepts[k]=conceptFor(p,ev,me===0?'Gray':'Orange')||{});
+        if(ck.text&&lossPts>=3)html+=`<p class="an-concept"><span class="tag swg">${ck.tag}</span>${A.pvp?`To ${mover}: `:''}${ck.text}</p>`;}}
+    const mo=A.moments.find(x=>x.ply===k&&x.kind!=='swing');if(mo)html+=`<p class="an-concept"><span class="tag ${mo.kind.startsWith('missed')?'att':'def'}">${mo.kind==='missed-win'?'Missed win':mo.kind==='missed-force'?'Missed forced win':'Defence'}</span>${momentText(mo)}</p>`;
+    info.innerHTML=html;
+    // coach marks: what was played (red ring), the engine's best (gold), and threats either side could cash in now
+    this.view.clearMarks();
+    if(!same)this.view.mark(ev.best.cell,'m-win');this.view.mark(p.m.cell,'played');
+    const t=clone(st);t.turn=1-st.turn;for(const m of genMoves(t))if(m.win)this.view.mark(m.cell,'m-danger');
+    const ck=A.concepts[k];if(ck&&ck.danger)ck.danger.forEach(c=>this.view.mark(c,'m-danger'));
+    if(mo&&mo.squares)mo.squares.forEach(c=>this.view.mark(c,'m-win'));
+    this.say(`${mover} to move. Gold: the engine’s best. Red ring: what was played. Red dots: squares the other side could win on.`);
   }
   shapeChances(s){ // library shapes one move away, for you and for Gray
     const kitMe=!s.b.some(v=>v===2)&&s.pool[0][1]===0, kitG=!s.b.some(v=>v===-2)&&s.pool[1][1]===0;
@@ -1225,6 +1323,15 @@ class Play{
 const SHAPES=[
  {id:'pair',group:'kit',name:'Open pair',vars:['xx','x./.x'],noCat:true,uni:'Wins anywhere both ends are on the bed, when Gray has no cat in hand.',
   why:'Kittens can’t boop cats, so Gray can only sit on one end. Extending a pair is self-backing, so the other end always finishes.'},
+ {id:'far',group:'patch',name:'Far pairs',show:4,vars:['xx..x/....x', 'xx.../....x/....x', 'xx.../...../...xx', 'x..../.x.../...x./....x', 'xx.../...../....x/....x', 'xx./.../.../.x./..x', 'xx../..../..../..x./...x', 'xx.../...../...../...xx', 'xx.../...../...../...x./....x', 'xx.../...../...../....x/....x', 'xx/../../../xx', 'xx./.../.../.../.xx', 'xx../..../..../..../..xx', 'xx.../...../...../...../...xx'],
+  uni:'Any two open pairs, in any directions, with at least two empty squares between them: 248 of 248 such positions win.',
+  why:'A placed piece only boops its 8 neighbours. If no square touches both pairs, whatever Gray does to one pair, the other finishes. Bookends are the tidy version; the rule works at any angle.'},
+ {id:'staircase',group:'patch',name:'Staircase',vars:['xx./.xx'],
+  uni:'Wins whenever both of its row pairs are open (64 of 64 positions).',
+  why:'Two pairs stepped one square apart, with a diagonal pair hidden in the middle. Gray’s cat can reach both rows, but every boop leaves one of the three pairs standing.'},
+ {id:'patched',group:'patch',name:'Patched pair',vars:['x../.../.xx/.../.x.','x../.../.xx/.../x..','x../.../.xx/.../..x','x.../..../.xx./..../...x','x./../xx/../x.','x./../xx/../.x','x./../x./.x/../.x'],
+  uni:'Every version wins whenever both ends of the pair are on the bed.',
+  why:'An open pair can only be broken by a cat dropped beside it, and that boop pushes the pair’s cats away from Gray’s piece. With a patch two rows out on each side, wherever Gray breaks the pair from, the cats get pushed toward a patch and you’re left with a fresh threat. Gray’s cat is spent either way.'},
  {id:'square',group:'core',name:'Square',vars:['xx/xx'],uni:'Wins from every spot on an empty bed.',
   why:'So many lines run through a 2×2 block that any boop just shoves a cat into a new one.'},
  {id:'bookends',group:'core',name:'Bookends',vars:['xx/../../xx','xx./.../.../.xx','xx../..../..../..xx'],uni:'All three spacings win from every spot on an empty bed.',
@@ -1243,8 +1350,8 @@ const SHAPES=[
  {id:'five',group:'five',name:'Five-cat repairs',vars:['xx../..../..xx/.x..','xx../.x.x/...x','x.x./.x../...x/x...','xx./.../.xx/x..'],
   uni:'Each wins from every spot on an empty bed. None contains a four-cat mate.',
   why:'Each adds one cat to a shape that fails somewhere and closes its weak spot. The last one starts from offset pairs that never force a win on their own.'},
- {id:'trap-close',group:'trap',name:'Close pairs',vars:['xx../..xx'],pct:33,
-  why:'Looks like bookends, but the pairs are close enough that one Gray placement can reach both. Forces a win from only a third of positions.'},
+ {id:'trap-stacked',group:'trap',name:'Stacked pairs',vars:['xx/../xx'],pct:0,
+  why:'Two pairs with one empty row between them. Gray’s cat dropped in that row touches both pairs and boops them both apart. It never forces a win on its own; leave two empty rows instead.'},
  {id:'trap-stack',group:'trap',name:'Gapless Y',vars:['x.x/.x./.x.'],pct:75,
   why:'The Y without its gap. The stacked stem can be booped together with the V, so it fails in a quarter of positions.'},
  {id:'trap-offset',group:'trap',name:'Offset pairs',vars:['xx./.../.xx'],pct:0,
@@ -1330,10 +1437,10 @@ function loadSP(){try{const v=JSON.parse(localStorage.getItem(SP_KEY));if(v&&v.s
 let SP=loadSP();function saveSP(){try{localStorage.setItem(SP_KEY,JSON.stringify(SP));}catch(e){}}
 // Unlock order follows how often each shape is one move away in real games (engine self-play study);
 // the square is easy but almost never comes up, so it comes last
-const CURRIC=['pair','y','bent','hook','anchored','bookends','zigzag','five','square'];
-const USE_ORDER=[...CURRIC,'trap-close','trap-stack','trap-offset'];
+const CURRIC=['pair','y','bent','hook','patched','far','staircase','anchored','bookends','zigzag','five','square'];
+const USE_ORDER=[...CURRIC,'trap-stacked','trap-stack','trap-offset'];
 function byUse(list){return [...list].sort((a,b)=>USE_ORDER.indexOf(a.id)-USE_ORDER.indexOf(b.id));}
-const USEFUL={pair:0.6,y:1,bent:0.9,hook:0.85,anchored:0.6,bookends:0.5,zigzag:0.45,five:0.35,square:0.15};
+const USEFUL={far:0.65,staircase:0.55,patched:0.7,pair:0.6,y:1,bent:0.9,hook:0.85,anchored:0.6,bookends:0.5,zigzag:0.45,five:0.35,square:0.15};
 function recRate(id){const r=(SP.stats[id]||{}).rec||[];return r.length?r.reduce((a,b)=>a+b,0)/r.length:null;}
 function autoPool(kit){return CURRIC.slice(0,SP.unlocked).filter(id=>!(kit&&id==='pair'));}
 function autoPick(kit){const pool=autoPool(kit);if(!pool.length)return 'square';
@@ -1358,6 +1465,7 @@ function finishCount(S){const v=S.vars[0];const p=parseVar(v);const R=Math.max(.
   s.pool=[[8-mc-1,1],[8-gk,0]];return new Set(genMoves(s).filter(m=>m.win).map(m=>m.cell)).size;}
 const GROUPS=[
  {g:'kit',title:'Against kittens only',text:'When Gray has no cat in hand, two cats are enough.'},
+ {g:'patch',title:'Pair families',text:'Rules that cover many layouts at once. Each wins whenever its pairs are open: both end squares on the bed and empty. A pair against the edge, or with a piece on its end, isn’t a threat.'},
  {g:'core',title:'Four-cat mates',text:'Once Gray holds a cat, no two- or three-cat shape is safe on an empty bed. These are the nine four-cat shapes (six families) that win from every position.'},
  {g:'anch',title:'Anchored threes',text:'Gray’s pieces can help you. With two Gray kittens in the right places, three cats are enough.'},
  {g:'five',title:'Five-cat repairs',text:'28 five-cat shapes win everywhere without containing a four-cat mate. These four show the idea.'},
@@ -1369,7 +1477,7 @@ function buildShapesTab(){
   for(const G of GROUPS){html+=`<h3 class="grp">${G.title}</h3><p class="grp-text">${G.text}</p><div class="cards">`;
     for(const S of byUse(SHAPES.filter(x=>x.group===G.g))){
       const stat=S.group==='trap'?`Forces a win from ${S.pct}% of positions.`:`${S.uni} ${finishCount(S)} finishing squares${S.vars.length>1?' (first version)':''} when Gray doesn’t interfere.`;
-      html+=`<article class="shape-card"><div class="minis">${S.vars.map(miniSVG).join('')}</div><h4>${S.name}</h4><p class="stat">${stat}</p><p>${S.why}</p>
+      html+=`<article class="shape-card"><div class="minis">${S.vars.slice(0,S.show||S.vars.length).map(miniSVG).join('')}${S.show&&S.vars.length>S.show?`<span class="more">+${S.vars.length-S.show} more</span>`:''}</div><h4>${S.name}</h4><p class="stat">${stat}</p><p>${S.why}</p>
         ${S.group!=='trap'?`<p class="prog" data-prog="${S.id}">${progText(S.id)}</p>`:''}<div class="card-acts"><button class="btn small" data-try="${S.id}">Show on the board</button>${S.group!=='trap'?`<button class="btn small ghost" data-drillshape="${S.id}">Practise in Drills</button>`:''}</div></article>`;}
     html+='</div>';}
   lib.innerHTML=html;
@@ -1386,6 +1494,8 @@ function buildShapesTab(){
   acts.insertBefore(go,acts.firstChild);acts.appendChild(again);
   shapeBtns={go,again,reset:acts.querySelector('[data-a=reset]'),solve:acts.querySelector('[data-a=solve]')};
   again.onclick=()=>shapeCurrent&&tryShape(shapeCurrent);
+  shapePuzzle.view.onCell=i=>shapeTap(i);
+  shapeBtns.reset.onclick=()=>shapeReplay();
   const pr=document.createElement('button');pr.className='btn ghost';pr.textContent='Practise in Drills';acts.appendChild(pr);shapeBtns.practise=pr;
   pr.onclick=()=>shapeCurrent&&practiseShape(shapeCurrent.id);
   setShapeKit(false);tryShape(SHAPES.find(x=>x.id==='y'));
@@ -1397,6 +1507,7 @@ function practiseShape(id){
 function setShapeKit(k){shapeKit=k;document.querySelectorAll('[data-ph]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.ph==='kit')===k));
   document.querySelectorAll('[data-sh]').forEach(b=>{const S=SHAPES.find(x=>x.id===b.dataset.sh);b.hidden=k&&S.noCat;});}
 function shapePhase(study){shapeBtns.go.hidden=!study;shapeBtns.reset.hidden=study;shapeBtns.solve.hidden=study;const h=shapePuzzle.root.querySelector('[data-a=hint]');if(h)h.hidden=study;}
+let shapeState=null;
 function tryShape(S){
   const g=++shapeGen;shapeCurrent=S;const P=shapePuzzle,kit=shapeKit,goal=kit?'line':'win';
   document.querySelectorAll('[data-sh]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sh===S.id));
@@ -1405,28 +1516,40 @@ function tryShape(S){
   if(cur&&chs){const l=cur.offsetLeft-chs.offsetLeft;if(l<chs.scrollLeft||l+cur.offsetWidth>chs.scrollLeft+chs.clientWidth)chs.scrollLeft=l-16;}
   const s=shapePosition(S,null,kit);if(!s)return;
   const shapeCells=[];for(let i=0;i<36;i++)if(s.b[i]>0)shapeCells.push(i);
-  P.def={s,n:1,goal};P.busy=true;P.done=true;P.chooser.innerHTML='';P.explainEl.hidden=true;
-  P.view.setState(s);P.sync();shapePhase(true);
-  const t=clone(s);t.turn=0;const fin=[...new Set(genMoves(t).filter(m=>succ(m,goal)).map(m=>m.cell))];
-  fin.forEach(c=>P.view.mark(c,'m-win'));
-  const piece=kit?'kitten':'cat';
+  shapeState={g,S,s,kit,goal,shapeCells,r:null,phase:'study'};
   document.getElementById('shape-now').innerHTML=`${S.name}${S.group==='trap'?' <span class="trap-tag">trap</span>':''}<span class="sub">${kit?'Kittens only. Gray to move.':'Gray to move. You have one more cat in hand.'}</span>`;
-  P.explainEl.hidden=false;P.explainEl.innerHTML=`<p>${S.why}</p>`;
-  P.say(`Gold: ${fin.length} squares that would ${kit?'graduate a line':'finish'} if it were your move. Press Gray moves when ready.`);
-  shapeBtns.go.onclick=async()=>{
-    if(g!==shapeGen)return;shapeBtns.go.hidden=true;P.view.clearMarks();P.explainEl.hidden=true;
-    let r;
-    if(S.group==='trap')r=genMoves(s).find(x=>x.win||!genMoves(x.s).some(m=>succ(m,goal)));
-    else r=stubbornReply(s,goal).r;
-    await playMove(P.view,r.cell,r.cat,r.opt);if(g!==shapeGen)return;P.sync();
-    const ghosts=shapeCells.map(i=>[i,'ghost']);ghosts.push([r.cell,'last']);
-    if(S.group==='trap'){ghosts.forEach(([i,c])=>P.view.mark(i,c));
-      P.say(`Gray places a ${pieceWord(r.cat)} on ${nm(r.cell)}. Dashed rings show where your shape was. No ${kit?'graduating':'finishing'} square is left, which is why this one is a trap.`);return;}
-    const left=new Set(genMoves(P.view.s).filter(m=>succ(m,goal)).map(m=>m.cell)).size;
-    P.load({s:clone(P.view.s),n:1,goal,after:S.why,marks:ghosts});shapePhase(false);
-    P.say(`Gray placed a ${pieceWord(r.cat)} on ${nm(r.cell)}. Dashed rings show where your shape was. ${left===1?'One square still works':left+' squares still work'}: find one.`);
-  };
+  showShapeStudy();
+  shapeBtns.go.onclick=()=>{if(shapeState.g!==g||shapeState.phase!=='study')return;
+    const r=S.group==='trap'?genMoves(s).find(x=>x.win||!genMoves(x.s).some(m=>succ(m,goal))):stubbornReply(s,goal).r;
+    shapeGrayMove(r);};
 }
+function showShapeStudy(){
+  const st=shapeState,P=shapePuzzle;st.phase='study';
+  P.def={s:st.s,n:1,goal:st.goal};P.busy=true;P.done=true;P.chooser.innerHTML='';
+  P.view.setState(st.s);P.sync();shapePhase(true);
+  const t=clone(st.s);t.turn=0;const fin=[...new Set(genMoves(t).filter(m=>succ(m,st.goal)).map(m=>m.cell))];
+  fin.forEach(c=>P.view.mark(c,'m-win'));
+  P.explainEl.hidden=false;P.explainEl.innerHTML=`<p>${st.S.why}</p>`;
+  P.say(`Gold: ${fin.length} squares that would ${st.kit?'graduate a line':'finish'} if it were your move. Press Gray moves, or tap any square to choose Gray’s move yourself.`);}
+// Gray's move, chosen by the engine or by tapping; replayed by Reset
+async function shapeGrayMove(r){
+  const st=shapeState,P=shapePuzzle,g=st.g,S=st.S,goal=st.goal;st.r=r;st.phase='anim';
+  shapeBtns.go.hidden=true;P.view.clearMarks();P.explainEl.hidden=true;P.busy=true;
+  await playMove(P.view,r.cell,r.cat,r.opt);if(shapeState!==st||st.g!==g)return;P.sync();
+  const ghosts=st.shapeCells.map(i=>[i,'ghost']);ghosts.push([r.cell,'last']);
+  const left=new Set(genMoves(P.view.s).filter(m=>succ(m,goal)).map(m=>m.cell)).size;
+  if(!left){st.phase='done';P.busy=false;ghosts.forEach(([i,c])=>P.view.mark(i,c));shapePhase(false);shapeBtns.solve.hidden=true;shapePuzzle.root.querySelector('[data-a=hint]').hidden=true;
+    P.say(`Gray places a ${pieceWord(r.cat)} on ${nm(r.cell)}. Dashed rings show where your shape was. No ${st.kit?'graduating':'finishing'} square is left${S.group==='trap'?', which is why this one is a trap':''}. Press Reset to try another move for Gray.`);return;}
+  st.phase='solve';P.load({s:clone(P.view.s),n:1,goal,after:S.why,marks:ghosts});shapePhase(false);
+  P.say(`Gray placed a ${pieceWord(r.cat)} on ${nm(r.cell)}. Dashed rings show where your shape was. ${left===1?'One square still works':left+' squares still work'}: find one.`);}
+function shapeTap(i){
+  const st=shapeState,P=shapePuzzle;if(!st)return;
+  if(st.phase==='solve')return P.click(i);
+  if(st.phase!=='study'||st.s.b[i])return;
+  // you play Gray: a cat if Gray holds one, otherwise a kitten
+  const cat=st.s.pool[1][1]>0;const r=genMoves(st.s).find(m=>m.cell===i&&m.cat===cat);if(r)shapeGrayMove(r);}
+function shapeReplay(){ // back to the intact shape with Gray to move, so you can pick a different Gray move
+  const st=shapeState;if(!st||st.phase==='anim')return;st.r=null;showShapeStudy();}
 function renderShapeProgress(){document.querySelectorAll('[data-prog]').forEach(p=>p.textContent=progText(p.dataset.prog));
   const box=document.getElementById('shape-picks');if(!box||!box.children.length)return;
   const pool=autoPool(SP.kit);
@@ -1466,59 +1589,97 @@ function deckState(d){const s=newState(0);s.b=Int8Array.from(d.b);s.pool=[d.pool
 function deckResult(d,ok){const it=SP.deck.find(x=>x.key===d.key);if(!it)return;
   if(ok){it.streak++;if(it.streak>=2)SP.deck=SP.deck.filter(x=>x!==it);}else it.streak=0;saveSP();}
 // ===== Game review =====
-// Evaluation swing: how much worse your move scored than the engine's best, looking a few moves ahead
-function swingAt(s,played){
-  const ms=genMoves(s);if(ms.some(m=>m.win))return null;
-  for(const m of ms)m.k=-evaluate(m.s)+(m.opt&&m.opt.kind==='line'?200:0);ms.sort((a,b)=>b.k-a.k);
-  const pm=ms.find(m=>mkey(m)===mkey(played));if(!pm)return null;
-  let res=null;NODE_CAP=Infinity;
-  for(const d of [2,3]){DEADLINE=Date.now()+(d===2?1500:900);
-    try{let alpha=-Infinity,best=null;
-      for(const m of ms){const v=-negamaxN(m.s,d-1,-Infinity,-alpha,1);if(v>alpha){alpha=v;best=m;}}
-      const pv=pm===best?alpha:-negamaxN(pm.s,d-1,-Infinity,Infinity,1);
-      if(Math.abs(alpha)>WIN/2||Math.abs(pv)>WIN/2){DEADLINE=Infinity;return null;}
-      res={best,loss:alpha-pv,depth:d};}
-    catch(e){if(e!==TIMEOUT)throw e;break;}}
-  DEADLINE=Infinity;return res;}
+// ===== Game analysis =====
 const isGrad=m=>m&&m.opt&&m.opt.kind==='line';
+const capF=t=>t[0].toUpperCase()+t.slice(1);
 function grayGradCells(st){const c=new Set();for(const x of genMoves(st))if(isGrad(x))x.opt.cells.forEach(i=>c.add(i));return c;}
-function describeSwing(s,played,sw){
-  const best=sw.best,L=c=>c.map(nm).join('–');
-  if(isGrad(best)&&!isGrad(played))return {sub:'missed-grad',text:`You could have graduated ${L(best.opt.cells)} with a ${pieceWord(best.cat)} on ${nm(best.cell)}. Lines don’t wait: Gray’s next boop can break them up.`};
-  if(isGrad(best)&&isGrad(played)&&best.opt.cells.join()!==played.opt.cells.join())return {sub:'wrong-grad',text:`You graduated ${L(played.opt.cells)}, but ${L(best.opt.cells)}${best.cell!==played.cell?` (from ${nm(best.cell)})`:''} was better. Pick the line that leaves your best pieces on the bed.`};
-  if(isGrad(played)&&!isGrad(best))return {sub:'early-grad',text:`The engine rated a ${pieceWord(best.cat)} on ${nm(best.cell)} above graduating here. Graduating takes three pieces off the bed at once, which can open room for Gray; check for a stronger move before cashing in a line.`};
-  const after=grayGradCells(played.s),afterBest=grayGradCells(best.s);
-  if(after.size&&!afterBest.size){
-    const {moves}=place(s,played.cell,played.cat);const pushed=moves.filter(([f,to])=>to>=0&&s.b[f]<0&&after.has(to));
-    return {sub:'gave-grad',danger:[...after],text:pushed.length?`Your boop pushed Gray’s piece from ${nm(pushed[0][0])} to ${nm(pushed[0][1])}, lining it up for Gray to graduate next turn. A ${pieceWord(best.cat)} on ${nm(best.cell)} avoided that.`:`This left Gray a graduation next turn. A ${pieceWord(best.cat)} on ${nm(best.cell)} avoided that.`};}
-  let reply='';try{DEADLINE=Date.now()+400;let bv=-Infinity,br=null;for(const r of genMoves(played.s)){const v=-negamaxN(r.s,0,-Infinity,Infinity,1);if(v>bv){bv=v;br=r;}}
-    if(br)reply=` After your move, Gray’s strongest reply was a ${pieceWord(br.cat)} on ${nm(br.cell)}${isGrad(br)?`, graduating ${br.opt.cells.map(nm).join('–')}`:''}.`;}catch(e){if(e!==TIMEOUT)throw e;}DEADLINE=Infinity;
-  return {sub:'swing',text:`The engine preferred a ${pieceWord(best.cat)} on ${nm(best.cell)} here, looking ${sw.depth} moves ahead.${reply}`};}
+// Win chance for the eval bar. No side-to-move bonus here: searched values already lean toward whoever moves,
+// and odd/even search depths lean opposite ways, so the bar averages two depths instead (see evalPly)
+function vToP(v){return Math.abs(v)>WIN/2?(v>0?0.99:0.01):1/(1+Math.exp(-TEX_K*v));}
+// The engine's view of one move: its best alternative, and values (for the side to move) of best and played
+function evalPly(s,played){
+  const ms=genMoves(s);const pm=ms.find(m=>mkey(m)===mkey(played))||played;NODE_CAP=Infinity;
+  const exact=(m,d)=>{DEADLINE=Date.now()+500;try{const v=m.win?WIN:-negamaxN(m.s,d,-Infinity,Infinity,1);DEADLINE=Infinity;return v;}catch(e){DEADLINE=Infinity;if(e!==TIMEOUT)throw e;return -evaluate(m.s);}};
+  const w=ms.find(m=>m.win);if(w)return {best:w,bestV:WIN,playedV:exact(pm,1),depth:1};
+  for(const m of ms)m.k=-evaluate(m.s)+(isGrad(m)?200:0);ms.sort((a,b)=>b.k-a.k);
+  let res=null;const vals=[];
+  for(const d of [1,2,3]){DEADLINE=Date.now()+(d===1?600:d===2?1200:500);
+    try{let alpha=-Infinity,best=null;for(const m of ms){const v=-negamaxN(m.s,d-1,-Infinity,-alpha,1);if(v>alpha){alpha=v;best=m;}}
+      const pv=mkey(pm)===mkey(best)?alpha:-negamaxN(pm.s,d-1,-Infinity,Infinity,1);res={best,bestV:alpha,playedV:pv,depth:d};vals.push(alpha);}
+    catch(e){if(e!==TIMEOUT)throw e;break;}}
+  DEADLINE=Infinity;
+  if(!res)return {best:ms[0],bestV:-evaluate(ms[0].s),playedV:-evaluate(pm.s),depth:0,barV:-evaluate(ms[0].s)};
+  // bar value: average of the two deepest searches, which cancels the odd/even lean
+  const a=vals[vals.length-1],b=vals.length>1?vals[vals.length-2]:a;
+  res.barV=Math.abs(a)>WIN/2?a:Math.abs(b)>WIN/2?a:(a+b)/2;return res;}
+// --- concept detectors (the mover is player 0 in these views) ---
+function offBoops(s,m){return place(s,m.cell,m.cat).moves.filter(([f,t])=>t<0).map(([f])=>({cell:f,v:s.b[f]}));}
+function openCatPairs(st,side){const sg=side===0?1:-1,out=[],b=st.b;
+  for(let i=0;i<36;i++){if(b[i]*sg!==2)continue;const r=(i/6)|0,c=i%6;
+    for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){const r2=r+dr,c2=c+dc;if(r2<0||r2>5||c2<0||c2>5)continue;const j=r2*6+c2;if(b[j]*sg!==2)continue;
+      const e=[[r-dr,c-dc],[r2+dr,c2+dc]];if(e.every(([a,bb])=>a>=0&&a<6&&bb>=0&&bb<6&&!b[a*6+bb]))out.push([i,j].sort((x,y)=>x-y).join('-'));}}
+  return out;}
+function loneAt(st,cell){const v=st.b[cell];if(!v)return false;const sg=v>0?1:-1;const r=(cell/6)|0,c=cell%6;
+  for(const [dr,dc] of DIRS){const nr=r+dr,nc=c+dc;if(nr>=0&&nr<6&&nc>=0&&nc<6&&st.b[nr*6+nc]*sg>0)return false;}return true;}
+function oppShapeNext(st){const t=mirror(st);t.turn=0;const kit=!t.b.some(x=>x===2)&&t.pool[0][1]===0;
+  for(const m of genMoves(t)){const f=shapesFormed(t,m.s,false).concat(kit?shapesFormed(t,m.s,true):[]).filter(S=>S.id!=='far');if(f.length)return {cell:m.cell,shape:f[0]};}return null;}
+const pairNames=k=>k.split('-').map(Number).map(nm).join('–');
+function describeSwing(s,played,best,opp){
+  const L=c=>c.map(nm).join('–'),P=m=>`a ${m.cat?'cat':'kitten'} on ${nm(m.cell)}`;
+  const kit=!s.b.some(x=>x===2)&&s.pool[0][1]===0;
+  if(isGrad(best)&&!isGrad(played))return {sub:'grad',tag:'Graduation',text:`You could have graduated ${L(best.opt.cells)} with ${P(best)}. Lines don’t wait: ${opp}’s next boop can break them up.`};
+  if(isGrad(best)&&isGrad(played)&&best.opt.cells.join()!==played.opt.cells.join())return {sub:'grad',tag:'Graduation',text:`You graduated ${L(played.opt.cells)}, but ${L(best.opt.cells)}${best.cell!==played.cell?` (from ${nm(best.cell)})`:''} was better. Pick the line that leaves your best pieces on the bed.`};
+  if(isGrad(played)&&!isGrad(best))return {sub:'grad',tag:'Graduation',text:`The engine rated ${P(best)} above graduating here. Graduating takes three pieces off the bed at once; check for a stronger move before cashing in a line.`};
+  const after=grayGradCells(played.s),afterB=grayGradCells(best.s);
+  if(after.size&&!afterB.size){const pushed=place(s,played.cell,played.cat).moves.filter(([f,t])=>t>=0&&s.b[f]<0&&after.has(t));
+    return {sub:'gift',tag:'Graduation',danger:[...after],text:pushed.length?`Your boop pushed ${opp}’s piece from ${nm(pushed[0][0])} to ${nm(pushed[0][1])}, lining it up for ${opp} to graduate next turn. ${capF(P(best))} avoided that.`:`This left ${opp} a graduation next turn. ${capF(P(best))} avoided that.`};}
+  const mineP=shapesFormed(s,played.s,kit).map(S=>S.id);const mine=shapesFormed(s,best.s,kit).filter(S=>!mineP.includes(S.id));
+  if(mine.length)return {sub:'shape',tag:'Shape',text:`${capF(P(best))} would have built the ${mine[0].name}, one of the winning shapes from the Shapes tab.`};
+  const gs=oppShapeNext(played.s);if(gs&&!oppShapeNext(best.s))return {sub:'oppshape',tag:`${opp}’s shape`,danger:[gs.cell],text:`This let ${opp} build the ${gs.shape.name} next turn, from ${nm(gs.cell)}. ${capF(P(best))} would have taken that away.`};
+  const offB=offBoops(s,best).filter(x=>x.v<0),offP=offBoops(s,played).filter(x=>x.v<0);
+  if(offB.length>offP.length){const x=offB[0];return {sub:'knock',tag:'Knock-off',text:`${capF(P(best))} would have knocked ${opp}’s ${x.v===-2?'cat':'kitten'} on ${nm(x.cell)} off the bed. Pieces on the bed count for more than pieces in hand${x.v===-2?`, though a cat booped off does go back to ${opp}’s hand`:''}.`};}
+  const ownOff=offBoops(s,played).filter(x=>x.v>0);
+  if(ownOff.length&&!offBoops(s,best).some(x=>x.v>0))return {sub:'self',tag:'Own piece',text:`Your move booped your own ${ownOff[0].v===2?'cat':'kitten'} off the bed from ${nm(ownOff[0].cell)}. ${capF(P(best))} kept everything on.`};
+  const before=openCatPairs(s,0),aP=new Set(openCatPairs(played.s,0)),aB=new Set(openCatPairs(best.s,0));
+  const broken=before.find(k=>!aP.has(k)&&aB.has(k));
+  if(broken)return {sub:'pair',tag:'Pair',text:`Your boop broke up your own open pair on ${pairNames(broken)}. ${capF(P(best))} kept it.`};
+  const gB=new Set(openCatPairs(best.s,1));const leftP=openCatPairs(played.s,1).find(k=>!gB.has(k));
+  if(leftP)return {sub:'opppair',tag:'Pair',danger:leftP.split('-').map(Number),text:`${capF(opp)}’s open pair on ${pairNames(leftP)} was left standing. ${capF(P(best))} would have booped it apart.`};
+  if(best.cell===played.cell&&best.cat!==played.cat)return {sub:'piece',tag:'Piece choice',text:`Right square, wrong piece: ${P(best)} was stronger.${best.cat&&s.pool[1][1]===0?` ${capF(opp)} has no cat in hand, so it couldn’t have moved it.`:''}`};
+  if(RING[best.cell]===2&&RING[played.cell]===0)return {sub:'centre',tag:'Centre',text:`Centre control: ${nm(best.cell)} is a centre square, while ${nm(played.cell)} is on the edge, where pieces get booped off.`};
+  if(loneAt(played.s,played.cell)&&!loneAt(best.s,best.cell))return {sub:'contact',tag:'Contact',text:`Your piece on ${nm(played.cell)} has no friendly neighbours. ${capF(P(best))} keeps your pieces in contact, where boops can line them up.`};
+  return {sub:'swing',tag:'Turning point',text:`The engine preferred ${P(best)} here.`};}
+// Describe any ply from the mover's point of view (mirrors the board when Gray moved)
+function conceptFor(p,ev,oppName){if(!ev||!ev.best||mkey(ev.best)===mkey(p.m))return null;
+  const flip=p.s.turn===1;const sv=flip?mirror(p.s):p.s;if(flip)sv.turn=0;
+  const fm=m=>flip?Object.assign({},m,{s:mirror(m.s)}):m;
+  return describeSwing(sv,fm(p.m),fm(ev.best),oppName);}
 function swingSize(loss){return loss>=60?'big swing':loss>=35?'clear swing':'smaller swing';}
 async function analyzeGame(plies,progress){
-  const out=[];let n=0;const mine=plies.filter(p=>p.who===0);const swings=[];
-  for(const p of mine){n++;progress&&progress(n,mine.length);await sleep(0);
-    const s=p.s,m=p.m;const ms=genMoves(s);const before=out.length;
-    const doneHere=()=>out.length>before;
+  const out=[],per=[],swings=[];let n=0;
+  for(let i=0;i<plies.length;i++){const p=plies[i];progress&&progress(i+1,plies.length);await sleep(0);
+    const s=p.s,m=p.m;const ev=evalPly(s,m);per.push(ev);
+    if(p.who!==0)continue;n++;
+    const ms=genMoves(s);const before=out.length;const doneHere=()=>out.length>before;
     const winNow=[...new Set(ms.filter(x=>x.win).map(x=>x.cell))];
-    if(winNow.length&&!m.win){out.push({num:n,kind:'missed-win',s,squares:winNow,played:m.cell});continue;}
+    if(winNow.length&&!m.win){out.push({ply:i,num:n,kind:'missed-win',s,squares:winNow,played:m.cell});continue;}
     if(m.win)continue;
     let forced=null;DEADLINE=Date.now()+1500;try{forced=allForcedG(s,2,'win');}catch(e){if(e!==TIMEOUT)throw e;forced=null;}DEADLINE=Infinity;
     if(forced&&forced.length&&!forced.some(x=>mkey(x)===mkey(m))){
       const shapes=[...new Set(forced.flatMap(f=>shapesFormed(s,f.s,false).map(S=>S.name)))];
-      out.push({num:n,kind:'missed-force',s,squares:[...new Set(forced.map(f=>f.cell))],played:m.cell,shapes});continue;}
+      out.push({ply:i,num:n,kind:'missed-force',s,squares:[...new Set(forced.map(f=>f.cell))],played:m.cell,shapes});continue;}
     const gw=genMoves(m.s).some(x=>x.win);let allowed=gw?'handed':null;
     if(!allowed){DEADLINE=Date.now()+1500;try{if(sideForces(m.s,'win'))allowed='allowed';}catch(e){if(e!==TIMEOUT)throw e;}DEADLINE=Infinity;}
     if(allowed){let D=null;DEADLINE=Date.now()+3000;
       try{D=ms.filter(x=>x.win||(!genMoves(x.s).some(y=>y.win)&&!sideForces(x.s,'win')));}catch(e){if(e!==TIMEOUT)throw e;D=null;}DEADLINE=Infinity;
       if(D&&D.length){let gshape=[];const f=forcingMove(m.s,'win');if(f){const a=mirror(m.s),b=mirror(f.s);gshape=shapesFormed(a,b,false).map(S=>S.name);}
-        out.push({num:n,kind:allowed,s,squares:[...new Set(D.map(x=>x.cell))],played:m.cell,shapes:gshape,threat:f?f.cell:null});}}
-    if(!doneHere()){const sw=swingAt(s,m);
-      if(sw&&sw.best&&mkey(sw.best)!==mkey(m)){const d=describeSwing(s,m,sw);const gradish=d.sub!=='swing';
-        if(sw.loss>=35||(gradish&&sw.loss>=20))swings.push({num:n,kind:'swing',sub:d.sub,s,squares:[sw.best.cell],played:m.cell,danger:d.danger||[],loss:sw.loss,text:d.text});}}
+        out.push({ply:i,num:n,kind:allowed,s,squares:[...new Set(D.map(x=>x.cell))],played:m.cell,shapes:gshape,threat:f?f.cell:null});}}
+    if(!doneHere()&&ev&&ev.best&&mkey(ev.best)!==mkey(m)&&Math.abs(ev.bestV)<WIN/2&&Math.abs(ev.playedV)<WIN/2){
+      const loss=ev.bestV-ev.playedV;const d=conceptFor(p,ev,'Gray');
+      if(d&&(loss>=35||(d.sub!=='swing'&&loss>=20)))swings.push({ply:i,num:n,kind:'swing',sub:d.sub,tag:d.tag,s,squares:[ev.best.cell],played:m.cell,danger:d.danger||[],loss,text:d.text});}
   }
   swings.sort((a,b)=>b.loss-a.loss);
-  return out.concat(swings.slice(0,3)).sort((a,b)=>a.num-b.num);}
+  return {moments:out.concat(swings.slice(0,4)).sort((a,b)=>a.ply-b.ply),per};}
 function momentText(mo){const sq=a=>a.slice(0,5).map(nm).join(', ')+(a.length>5?` and ${a.length-5} more`:'');
   if(mo.kind==='swing')return `Your move ${mo.num} (${swingSize(mo.loss)}): ${mo.text}`;
   if(mo.kind==='missed-win')return `Your move ${mo.num}: you could have won right away (${sq(mo.squares)}).`;
@@ -1614,7 +1775,7 @@ class Tutorial{
     this.view.toast(m.win?'You win!':m.opt&&m.opt.kind==='line'?'Graduated!':'Nice');}
 }
 // ===== Version & feedback =====
-const APP_VERSION='1.0';
+const APP_VERSION='1.2';
 // Leave empty to auto-detect from a github.io address (USERNAME/USERNAME.github.io); set to 'owner/repo' to override
 const FEEDBACK_REPO='';
 (function(){
