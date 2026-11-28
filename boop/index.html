@@ -641,9 +641,10 @@ class BoardView{
     return {t,moves};
   }
   async animResolve(R,o){
+    const placed=this.s;
     const cells=R.win?(R.winLine||[]):o?o.cells:[];
     for(const c of cells){const el=this.els.get(this.ids[c]);if(el)el.classList.add('glow');}
-    if(cells.length)await sleep(520*T);
+    if(cells.length){await sleep(520*T);if(this.s!==placed)return this.s;}
     if(R.win){const u=finish(this.s,R,null);this.s=u;return u;}
     for(const c of cells){const el=this.els.get(this.ids[c]);if(el){el.classList.add('grad');this.els.delete(this.ids[c]);setTimeout(()=>el.remove(),420*T+20);}this.ids[c]=0;}
     const u=finish(this.s,R,o);this.s=u;if(cells.length)await sleep(300*T);return u;
@@ -688,6 +689,7 @@ function chooseOption(view,R,ui){
 async function playMove(view,cell,cat,opt,chooserUI){
   if(view.s.turn===1)view.toast(`Gray: ${cat?'cat':'kitten'} on ${nm(cell)}`);
   const {t}=await view.animPlace(cell,cat);
+  if(view.s!==t)return {aborted:true};
   const R=resolutions(t);
   let o=null;
   if(!R.win&&R.opts.length){
@@ -1063,7 +1065,7 @@ class Play{
      <div class="actions"><button class="btn" data-a="new">New game</button><button class="btn ghost" data-a="undo">Undo</button><button class="btn" data-a="review" hidden>Review game</button></div>
      <div class="review" hidden></div>
      <div class="settings">
-      <label>Gray plays <select data-s="level"><option value="adaptive" selected>Adaptive (rated)</option><option value="pvp">A friend (pass and play)</option><optgroup label="Fixed level"><option value="L0">Beginner (about 550)</option><option value="L1">Novice (about 1050)</option><option value="L2">Casual (about 1300)</option><option value="L3">Easy (about 1500)</option><option value="L4">Medium (about 1700)</option><option value="L5">Tricky (about 1900)</option><option value="L6">Strong (about 2050)</option><option value="L8">Hard (about 2300)</option><option value="L10">Expert (about 2750)</option></optgroup></select></label>
+      <label>Gray plays <select data-s="level"><option value="adaptive" selected>Adaptive (rated)</option><option value="pvp">A friend (pass and play)</option><optgroup label="Fixed level"><option value="L0">Beginner (about 550)</option><option value="L1">Novice (about 1050)</option><option value="L2">Casual (about 1300)</option><option value="L3">Easy (about 1500)</option><option value="L4">Medium (about 1700)</option><option value="L5">Tricky (about 1900)</option><option value="L6">Strong (about 2050)</option><option value="L8">Hard (about 2300)</option><option value="L10">Expert (about 2750)</option><option value="zero">Boop Zero (neural)</option></optgroup></select></label>
       <label class="first-wrap">First move (next game) <select data-s="first"><option value="0">You (orange)</option><option value="1">Gray</option></select></label>
       <label class="check coach-wrap"><input type="checkbox" data-s="coach" checked> Coach marks</label>
       <label class="check evalbar-wrap"><input type="checkbox" data-s="evalbar"> Eval bar</label>
@@ -1109,7 +1111,7 @@ class Play{
       this.ask('Leaving a rated game counts as a loss. Start a new game anyway?','Leave game',()=>{this.recordResult(0,true);this.levelSel.value=wanted;this.newGame(false,true);});
       return;
     }
-    this.gen++;this.busy=false;this.hist=[];this.plies=0;this.chooser.innerHTML='';this.plyLog=[];this.reviewing=false;this.an=null;{const dk=this.root.querySelector('.an-dock');if(dk)dk.remove();this.root.querySelector('.tray').hidden=false;}
+    this.gen++;this.stopZero();this.busy=false;this.hist=[];this.plies=0;this.chooser.innerHTML='';this.plyLog=[];this.reviewing=false;this.an=null;{const dk=this.root.querySelector('.an-dock');if(dk)dk.remove();this.root.querySelector('.tray').hidden=false;}
     if(this.reviewBtn){this.reviewBtn.hidden=true;this.reviewBox.hidden=true;}
     const ad=this.adaptive;
     this.root.querySelector('.first-wrap').hidden=ad;const pv=this.pvp;this.root.querySelector('.coach-wrap').hidden=ad||pv;this.root.querySelector('.evalbar-wrap').hidden=ad||pv;
@@ -1155,8 +1157,8 @@ class Play{
     const keep=res.textContent;this.renderCardHistoryOnly();res.textContent=keep;
   }
   renderCardHistoryOnly(){const g=this.game;const saved=this.card.querySelector('.skill-opp').textContent;this.renderCard();this.card.querySelector('.skill-opp').textContent=saved;}
-  undo(){if(this.busy||!this.hist.length||this.adaptive||this.reviewing)return;this.gen++;const s=this.hist.pop();
-    while(this.plyLog.length&&this.plyLog[this.plyLog.length-1].who===1)this.plyLog.pop();this.plyLog.pop();this.reviewBtn.hidden=true;this.view.setState(s);this.sync();this.tray.reset();this.next();}
+  undo(){if(this.busy||!this.hist.length||this.adaptive||this.reviewing)return;this.gen++;this.chooser.replaceChildren();const {s,plies}=this.hist.pop();
+    this.plies=plies;this.plyLog.length=plies;this.reviewBtn.hidden=true;this.view.setState(s);this.sync();this.tray.reset();this.next();}
   updateEval(st){
     st=st||this.view.s;const show=!this.adaptive&&!this.pvp&&this.ebChk.checked;this.ebBox.hidden=!show;this.ebDepth.hidden=!show;
     const g=this.ebGen=(this.ebGen||0)+1;if(!show)return;
@@ -1181,6 +1183,26 @@ class Play{
         if(!r.done)setTimeout(tick,8);};
       setTimeout(tick,120);
     },40);}
+  stopZero(){
+    this.zeroWorker?.terminate();this.zeroWorker=null;
+    this.cancelZero?.();this.cancelZero=null;
+  }
+  async zeroMove(s){
+    const worker=this.zeroWorker??=new Worker('./zero/worker.js');
+    const pick=await new Promise((resolve,reject)=>{
+      this.cancelZero=()=>resolve(null);
+      worker.onmessage=({data})=>data.error?reject(new Error(data.error)):resolve(data);
+      worker.onerror=()=>reject(new Error('Boop Zero worker failed'));
+      worker.onmessageerror=()=>reject(new Error('Could not read Boop Zero move'));
+      worker.postMessage(s);
+    });
+    if(!pick)return null; // The game was restarted while the worker was thinking.
+    this.cancelZero=null;
+    const move=genMoves(s).find(m=>m.cell===pick.cell&&m.cat===pick.cat&&
+      (m.opt?.cells.length??0)===pick.cells.length&&pick.cells.every(i=>m.opt.cells.includes(i)));
+    if(!move)throw new Error('Illegal Boop Zero move');
+    return move;
+  }
   async next(){
     const s=this.view.s;this.sync();this.updateEval();
     if((s.winner>=0||this.plies>=240)&&this.plyLog.length&&!this.reviewing)this.reviewBtn.hidden=false;
@@ -1195,7 +1217,17 @@ class Play{
     if(this.plies>=240){if(this.game.rated)this.recordResult(0.5);this.say('Draw: the bed got too crowded for anyone to finish.');return;}
     if(s.turn===0){this.say('Your move. Pick kitten or cat, then tap a square.');this.coach();}
     else{const g=this.gen;this.busy=true;this.coachBox.hidden=true;this.say('Gray is thinking…');await sleep(80);
-      const m=this.game.rated?chooseCfg(clone(s),Object.assign({},cfgFor(this.game.x),{time:4000})):chooseAIMove(clone(s),this.levelSel.value);
+      if(g!==this.gen)return;
+      let m;
+      if(this.levelSel.value==='zero'&&!this.game.rated){
+        try{m=await this.zeroMove(s);}
+        catch(error){
+          if(g!==this.gen)return;
+          this.stopZero();this.busy=false;this.say('Boop Zero couldn’t play. Retry or choose another opponent.');
+          const retry=document.createElement('button');retry.className='btn small';retry.textContent='Retry';
+          retry.onclick=()=>{this.chooser.replaceChildren();this.next();};this.chooser.replaceChildren(retry);return;
+        }
+      }else m=this.game.rated?chooseCfg(clone(s),Object.assign({},cfgFor(this.game.x),{time:4000})):chooseAIMove(clone(s),this.levelSel.value);
       if(g!==this.gen)return;
       const sb=clone(s);const r=await playMove(this.view,m.cell,m.cat,m.opt);if(g!==this.gen)return;
       this.plyLog.push({who:1,s:sb,m:r});
@@ -1206,7 +1238,7 @@ class Play{
   async click(i){
     const s=this.view.s;if(this.busy||this.reviewing||(!this.pvp&&s.turn!==0)||s.winner>=0||s.b[i])return;
     const cat=this.tray.sel==='cat';if(this.tray.blocked()){const w=this.tray.sel==='cat'?'cats':'kittens',o=this.tray.sel==='cat'?'Kitten':'Cat';this.say(`You’re out of ${w}. Tap ${o} to switch.`);this.view.toast(`Out of ${w}`);return;}
-    this.busy=true;this.ebGen=(this.ebGen||0)+1;this.hist.push(clone(s));const g=this.gen;
+    this.busy=true;this.ebGen=(this.ebGen||0)+1;this.hist.push({s:clone(s),plies:this.plies});const g=this.gen;
     const before=clone(s);
     const m=await playMove(this.view,i,cat,'ask',this.chooser);if(m.aborted||g!==this.gen)return;
     this.plyLog.push({who:this.pvp?before.turn:0,s:before,m});
@@ -1818,7 +1850,7 @@ class Tutorial{
     this.view.toast(m.win?'You win!':m.opt&&m.opt.kind==='line'?'Graduated!':'Nice');}
 }
 // ===== Version & feedback =====
-const APP_VERSION='1.4';
+const APP_VERSION='1.5';
 // Leave empty to auto-detect from a github.io address (USERNAME/USERNAME.github.io); set to 'owner/repo' to override
 const FEEDBACK_REPO='';
 (function(){

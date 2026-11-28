@@ -2,6 +2,19 @@
 
 Unofficial fan project. Not affiliated with or endorsed by Smirk & Dagger Games; boop. is their trademark.
 
+## Boop Zero opponent
+
+In Play, choose **Gray plays → Fixed level → Boop Zero (neural)**. This unrated opponent uses a small policy/value network trained on 128 self-play games and searches 8,192 simulations per move. The C++ engine runs on the CPU in a Web Worker. The worker, WebAssembly module and checkpoint load on Gray’s first Boop Zero turn. Play once online to cache them for offline games.
+
+Run `node --test zero/test.mjs` from this folder to test the shipped worker and checkpoint. To rebuild the included module on Ubuntu 24.04, install `clang-18`, `lld-18`, `wasi-libc`, `libc++-18-dev-wasm32`, `libc++abi-18-dev-wasm32` and `libclang-rt-18-dev-wasm32`, then run the following command.
+
+```sh
+clang++-18 --target=wasm32-wasi --sysroot=/usr -stdlib=libc++ \
+  -isystem /usr/lib/llvm-18/include/wasm32-wasi/c++/v1 -L/usr/lib/llvm-18/lib/wasm32-wasi \
+  -mexec-model=reactor -std=c++20 -O3 -flto -fno-exceptions -ffp-contract=off \
+  -DNDEBUG -Wl,--strip-all zero/src/wasm-player.cpp -o zero/boop-player.wasm
+```
+
 ## Hosting on GitHub Pages
 1. Put every file in this folder at the root of a repository (keep the `icons` folder).
 2. Repository Settings → Pages → Deploy from a branch → `main` / root.
